@@ -40,7 +40,7 @@ When the profile selects `execution: coordinator`, follow the catalog's coordina
 
 Reuse findings already gathered for the same scope and evidence set. Delegate again only when the scope changed, live state may have drifted, or the existing evidence cannot answer the current question.
 
-Give each configured worker a bounded task, its own writable location when it edits, and the evidence it must return. Run against the current local workspace by default. Use a remote or cloud environment only when the user requests it or the workflow cannot run locally. Read-only work should use a read-only sandbox when available. A worker that needs MCP or connector access may need the parent's normal sandbox while remaining instructionally read-only.
+Give each configured worker a bounded task, its own writable location when it edits, and the evidence it must return. The first line of every brief is `Read <agent-mode-dir>/worker.md before anything else.`, with the absolute path. That file carries the rules a worker cannot load from skills that run only from a slash command. Run against the current local workspace by default. Use a remote or cloud environment only when the user requests it or the workflow cannot run locally. Read-only work should use a read-only sandbox when available. A worker that needs MCP or connector access may need the parent's normal sandbox while remaining instructionally read-only.
 
 ## Model routing
 

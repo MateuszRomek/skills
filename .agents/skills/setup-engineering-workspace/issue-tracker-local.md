@@ -14,6 +14,10 @@ Issues and specs for this repo live as markdown files in `.scratch/`.
 
 Create a new file under `.scratch/<feature-slug>/` (creating the directory if needed).
 
+## When a skill says "claim an issue"
+
+Add an `Owner: <git config user.name>` line under the `Status:` line and save before any work. Ask the user before you replace another owner.
+
 ## When a skill says "fetch the relevant ticket"
 
 Read the file at the referenced path. The user will normally pass the path or the issue number directly.

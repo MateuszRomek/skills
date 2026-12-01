@@ -13,6 +13,7 @@ Remaining triggers:
 
 - Your first message on a task → tell the user, in your own words, their goal, the problem they are solving, and, if the task ships a change, the smallest change you expect to meet it. Don't wait for confirmation. If the evidence rules out the change the user asked for, show it and stop. Restate the user's goal in each subagent brief, and open each PR's `## Why` with it. Open each final report with it too, your final reply included, except after a fully specified one-line edit.
 - Nontrivial change, architecture decision, or "are we sure?" → the **how** skill.
+- Starting work on a tracker issue, yourself or through a worker → claim it before the first edit. Assign it to the user per the "claim an issue" section of `docs/agents/issue-tracker.md`. Without that section, use the tracker's CLI or connector: `gh issue edit <n> --add-assignee @me`, `glab issue update <n> --assignee @me`, or the Linear connector's `save_issue` with assignee `me`. An issue already assigned to the user needs nothing. When the tracker is unknown, no CLI or connector can assign it, the call fails, or someone else owns the issue, ask the user and keep working while you wait.
 - Issues, a completed specification, or a multi-PR plan to implement and deliver, or a running program to resume or check on → the **orchestrate** skill.
 - About to ask the user a "which approach", "how should I", or "what should this do" question → classify it first. If the answer is a fact you could observe by running something (behavior, timing, layout, output, perf, even whether an eval separates), it is not the human's to answer. Sketch it via the Prototype playbook (`playbooks/prototype.md`) and let the result decide. If the task is a read-only Investigation whose deliverable is a cited answer, stay in it and answer from the evidence rather than building a sketch. Reserve the question for a genuine product or preference call no experiment can settle. The ask is the slow path. A throwaway probe usually answers faster, and it hands the human a result to react to instead of a decision to make.
 - Any code → name the data shape first, and choose its organizing structure per **principle-model-the-domain**.
@@ -80,7 +81,7 @@ Read the leaf skill in full for any principle you apply. Each entry names when i
 
 **Just do it locally.** Proceed with reversible reads and working-tree edits inside the requested scope.
 
-**Delivery is separate.** Commit, push, pull-request, merge, deploy, data deletion, ticket updates, and messages require the user's explicit current request. Pull requests use **prepare-pull-request**. CI-gated merges use **merge-when-ci-passes**.
+**Delivery is separate.** Commit, push, pull-request, merge, deploy, data deletion, ticket updates other than claiming an issue you start, and messages require the user's explicit current request. Pull requests use **prepare-pull-request**. CI-gated merges use **merge-when-ci-passes**.
 
 **Session overrides:** "Don't stop" / "going to bed" / "run until done" / "be fully autonomous" → keep going.
 
@@ -88,7 +89,7 @@ Read the leaf skill in full for any principle you apply. Each entry names when i
 
 ## Subagents
 
-Use the host's native delegation capability for playbook workers. Give code-writing delegates the instructions in `.agents/agent-mode/agents/agent-mode-agent.md` when the host supports custom agent prompts. Otherwise include the relevant Agent mode constraints in the bounded task. Routed workflow skills (`how`, `why`, `interrogate`, `reflect`, `swarm`) own their own worker instructions.
+Use the host's native delegation capability for playbook workers. Open every brief with the `worker.md` line from `HOST-COMPATIBILITY.md`, so the worker gets the Agent mode rules without a slash command. Routed workflow skills (`how`, `why`, `interrogate`, `reflect`, `swarm`) own their own worker instructions.
 
 Dispatch semantic work through the narrowest matching role in the active profile. The root owns the initial task budget. A child may delegate when the budget reserved for its branch allows it. Pass the remaining reserved credits in every delegated brief. Keep file content behind pointers instead of inlining it. Missing, invalid, or stale routing starts no workers and follows the role's configured coordinator behavior. `/setup-agent-mode` is the only persistent owner of execution mode, worker rosters, models, reasoning efforts, inheritance, and delegation limits.
 

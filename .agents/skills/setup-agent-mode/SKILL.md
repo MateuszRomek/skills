@@ -28,9 +28,12 @@ Complete this step when the user has named one scope. Use that scope for every l
 
 ### 2. Install the Agent mode skills
 
-Check the scope's skills directory for `agent-mode` and the skills its playbooks route to. When any is missing, show the scope's install command and run it after the user confirms. The installer asks which skills and which agents to install.
+Check the scope's skills directory for `agent-mode` and the skills its playbooks route to.
 
-Complete this step when `agent-mode` exists in the scope's skills directory.
+- **Installed already.** Show `npx skills update -g` (`global`) or `npx skills update -p` (`repo`) and run it after the user confirms. It brings every installed skill to the latest published version. The running copy of this skill may predate the update, so read this `SKILL.md` again from the scope's skills directory and continue from step 3 of that copy.
+- **Missing any.** Show the scope's install command and run it after the user confirms. The installer asks which skills and which agents to install. Run it also after an update, when `agent-mode` routes to a skill the update did not add.
+
+Complete this step when `agent-mode` and every skill it routes to exist in the scope's skills directory at the latest published version.
 
 ### 3. Install the shared Agent mode files
 
@@ -38,7 +41,7 @@ Read [`assets/agent-mode/HOST-COMPATIBILITY.md`](assets/agent-mode/HOST-COMPATIB
 
 For the `repo` scope, keep `.agents/agent-mode/models.<host>.yaml` trackable by git. If an ignore rule covers it, narrow that rule or add a profile-specific exception. Do not change unrelated ignore rules.
 
-Complete this step when the destination's `HOST-COMPATIBILITY.md`, `ROUTING.md`, `session-start.md`, both files under `agents`, and both scripts under `hooks` match the packaged assets.
+Complete this step when the destination's `HOST-COMPATIBILITY.md`, `ROUTING.md`, `session-start.md`, `worker.md`, both files under `agents`, and both scripts under `hooks` match the packaged assets.
 
 ### 4. Detect the host and available models
 
