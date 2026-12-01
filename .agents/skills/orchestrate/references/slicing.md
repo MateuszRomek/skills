@@ -19,7 +19,7 @@ Each task has one coherent behavior, invariant, or structural outcome, explicit 
 
 Classify every relationship:
 
-- **Independent.** Starts from main and becomes its own PR.
+- **Independent.** Starts from the trunk and becomes its own PR.
 - **Dependent.** Needs an earlier task. It waits for that task's merge or stacks on it per [`stacks.md`](stacks.md).
 - **Absorbed.** Too small to verify on its own. Fold it into its owning task.
 

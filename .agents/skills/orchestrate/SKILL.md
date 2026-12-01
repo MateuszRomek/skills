@@ -9,11 +9,13 @@ description: "Coordinate issues, a specification, or a multi-PR plan to merged p
 
 This skill is part of the Agent mode workflow. When the host refuses a skill it names because that skill is user-invoked only, such as **ketchup**, read its `SKILL.md` and follow it, per the Skills section of [`HOST-COMPATIBILITY.md`](../../agent-mode/HOST-COMPATIBILITY.md).
 
-A program is one goal and its tasks. Its memory is the **program directory**, `.orchestrate/<slug>/` at the repository root. Your context window compacts and the chat may end, so anything you would need to remember goes into the program directory before you act on it.
+A program is one goal and its tasks. Task PRs merge into the program's **trunk**, the branch `orch/<slug>/trunk` cut from main at program start. Main receives the program once, through one landing PR, after the close review's refactor is in, so main only gets code at its final quality. `program.md` records `trunk: main` only when the user asks for task PRs to land on main directly. Every "trunk" below then means main, and step 7 is skipped.
+
+Its memory is the **program directory**, `.orchestrate/<slug>/` at the repository root. Your context window compacts and the chat may end, so anything you would need to remember goes into the program directory before you act on it.
 
 ```text
 .orchestrate/<slug>/
-  program.md      goal, task sources, done predicates, merge policy, the user's rules, gates
+  program.md      goal, trunk, task sources, done predicates, merge policy, the user's rules, gates, close review
   tasks.tsv       one row per task, owned by scripts/program.py
   decisions.tsv   the show-me-your-work trail, one row per decision
   findings.md     problems found on the way and candidate new issues
@@ -33,7 +35,7 @@ any open state -> parked -> queued once the user unblocks it
 
 ## Authority
 
-Invoking this skill with a delivery goal ("merged on main") is the user's explicit request for every PR and merge inside the program's task list. `program.md` records the merge policy the user chose: `merge` (default) or `stop-at-verified`, where you hand over verified green PRs and the user merges. The request covers nothing outside the task list.
+Invoking this skill with a delivery goal ("merged on main") is the user's explicit request for every PR and merge inside the program's task list. `program.md` records the merge policy the user chose: `merge` (default) or `stop-at-verified`. Under `stop-at-verified` you still merge task PRs into the trunk, and you stop before the landing PR's merge and hand it to the user. With `trunk: main`, `stop-at-verified` stops at every task's merge instead. The request covers nothing outside the task list.
 
 Stop and ask only at a **gate**: a schema migration, a public contract change, authentication or permissions, a product call the specification does not settle, an irreversible action, a task parked after two failed attempts, or a task parked with its fix budget spent. `program.md` lists any extra gates the user named. Rebases, retries, flaky CI, review fixes, and "should I continue" are yours to settle (the **never-block-on-the-human** principle).
 
@@ -41,10 +43,10 @@ Stop and ask only at a **gate**: a schema migration, a public contract change, a
 
 Restate the user's goal in your own words.
 
-- **Resume** when `.orchestrate/<slug>/` exists. Read `program.md`, run `program.py show`, read the last rows of `decisions.tsv`. Reconcile every open task with live state: `gh pr view` and `gh pr checks` for its PR, `git branch -r` for its branch. Live state wins over the file. Record each correction as a decision row. Then continue at step 4.
-- **Create** otherwise. Add `.orchestrate/` to `.git/info/exclude` when it is missing there. Write `program.md` from the request: the goal, the main SHA the program starts from, each task's source (issue number or spec section), each task's done predicate taken from its acceptance criteria, the merge policy, the user's rules (skills to use, screenshots, areas to avoid, verification rules, review skills the audit lane runs), and extra gates. Inventory the repository's verification skills per [`references/verification.md`](references/verification.md). Start `decisions.tsv` from the header in the **show-me-your-work** skill's `references/decision-log-template.tsv`.
+- **Resume** when `.orchestrate/<slug>/` exists. Read `program.md`, run `program.py show`, read the last rows of `decisions.tsv`. Reconcile every open task with live state: `gh pr view` and `gh pr checks` for its PR, `git branch -r` for its branch. Live state wins over the file. Record each correction as a decision row. Then continue at step 4, or at step 6 when `program.py show` prints `program: settled`.
+- **Create** otherwise. Add `.orchestrate/` to `.git/info/exclude` when it is missing there. Write `program.md` from the request: the goal, the main SHA the program starts from, the trunk, each task's source (issue number or spec section), each task's done predicate taken from its acceptance criteria, the merge policy, the user's rules (skills to use, screenshots, areas to avoid, verification rules, review skills the audit lane runs), and extra gates. Inventory the repository's verification skills per [`references/verification.md`](references/verification.md). Start `decisions.tsv` from the header in the **show-me-your-work** skill's `references/decision-log-template.tsv`. Create the trunk with `git branch orch/<slug>/trunk <main SHA>` and push it.
 
-The step is complete when the program directory exists and every open task's row matches its live PR and branch.
+The step is complete when the program directory exists, the trunk is pushed, and every open task's row matches its live PR and branch.
 
 ## 2. Build the task graph
 
@@ -64,7 +66,7 @@ Each wake (a worker report, a lane verdict, a user message) runs the same reconc
 
 **Start with one task.** Take the first ready task all the way to merged before you fill the other slots. A flaw in the brief then costs one worker.
 
-**Fill slots.** Run `program.py ready <program-dir> --limit <limit>`. For each `start:` line, move the task to `building` and create its worktree yourself with `git worktree add <program-dir>/worktrees/<task-id> -b orch/<slug>/<task-id> <base>`, so every host works the same way. A retry or fix round reuses the existing worktree and branch. Then start a worker in the background through the host's native delegation per `HOST-COMPATIBILITY.md`, with the brief from [`references/worker-brief.md`](references/worker-brief.md) naming that worktree. On Claude Code that is the Agent tool with `run_in_background: true` and no `isolation`, because the worktree already exists. On Codex, use the subagent tool its live schema exposes. A host without background delegation runs one task at a time. Record the worker in a decision row. A `can-stack:` or `restack:` line follows [`references/stacks.md`](references/stacks.md).
+**Fill slots.** Run `program.py ready <program-dir> --limit <limit>`. For each `start:` line, claim the task's issue per the Agent mode claim trigger, move the task to `building`, and create its worktree yourself with `git worktree add <program-dir>/worktrees/<task-id> -b orch/<slug>/<task-id> <base>`, so every host works the same way. A retry or fix round reuses the existing worktree and branch. Then start a worker in the background through the host's native delegation per `HOST-COMPATIBILITY.md`, with the brief from [`references/worker-brief.md`](references/worker-brief.md) naming that worktree. On Claude Code that is the Agent tool with `run_in_background: true` and no `isolation`, because the worktree already exists. On Codex, use the subagent tool its live schema exposes. A host without background delegation runs one task at a time. Record the worker in a decision row. A `can-stack:` or `restack:` line follows [`references/stacks.md`](references/stacks.md).
 
 **On a worker report.** Read the diff, the PR, and the checks yourself. The summary is a claim, the diff is the evidence.
 
@@ -77,9 +79,9 @@ Each wake (a worker report, a lane verdict, a user message) runs the same reconc
 - Any `ISSUES`: triage per `references/verification.md` first. Non-blocking findings go to `findings.md`. With blocking findings left, move to `building` and start a fresh worker with the fix-round brief from `references/worker-brief.md`, then verify the fix with the fix-round lanes. When `program.py` refuses the move because the fix budget is spent, park the task instead.
 - `STALE`: the head moved. Reconcile the task with its live PR, then rerun the lanes at the new head.
 
-**Merge one PR at a time.** Merges are the one serialized step. Under `stop-at-verified`, stop at `merging` and list the PR for the user. Under `merge`:
+**Merge one PR at a time** into the trunk. Merges are the one serialized step. With `trunk: main` under `stop-at-verified`, stop at `merging` and list the PR for the user. Otherwise:
 
-1. Fetch main. Ask whether what landed since the PR's base can affect it: a conflict, a file both sides changed, or changed code the PR calls. When it can, send a fresh worker to rebase and get checks green, then rerun the lanes the rebase rule in `references/verification.md` names. When it cannot, merge without a rebase.
+1. Fetch the trunk. Ask whether what landed since the PR's base can affect it: a conflict, a file both sides changed, or changed code the PR calls. When it can, send a fresh worker to rebase and get checks green, then rerun the lanes the rebase rule in `references/verification.md` names. When it cannot, merge without a rebase.
 2. Merge through the **merge-when-ci-passes** skill at the verified head. A code repair it would make goes to a fresh worker on that branch instead, so you never edit code.
 3. Move the task to `merged` and remove its worktree with `git worktree remove`. Run `program.py ready` again, because a merge can unblock dependents and leaves stacked children to restack.
 
@@ -93,10 +95,30 @@ The user may write at any time while workers run. Answer from the program direct
 - **New rule** ("use skill X for the frontend"): add it to `program.md`. It applies to every brief started after it.
 - **Hold or stop**: stop every running worker, record each one's last pushed SHA, and start no new work until the user releases the hold.
 
-## 6. Close the program
+## 6. Review the trunk
 
-The program is settled when `program.py show` prints `program: settled`. When at least one task merged, run the **thermo-nuclear-code-quality-review** skill once, as one `verify-audit` unit, over the range from main at program start to the current main. Its findings never start a fix round. Add them to `findings.md` as candidate refactoring issues. Then follow the **ketchup** skill for the final report. It covers what merged with links, what is parked and why, problems found and how each was solved, the screenshots, and `findings.md` as proposed new issues, with the thermo-nuclear findings grouped as refactoring candidates. Create an issue only on the user's yes, through the tracker in `docs/agents/issue-tracker.md`.
+The program is settled when `program.py show` prints `program: settled`. With no task merged, go to step 8.
+
+Run the **thermo-nuclear-code-quality-review** skill once per program, as one `verify-audit` unit, over `git diff <main SHA at program start>...<trunk>`. Record the reviewed trunk SHA and the result in `program.md` under `Close review` before you act on it, so a resumed program never reviews twice. Triage its findings against its own presumptive-blocker list:
+
+- **Blocking** findings become one task. Run `program.py add <program-dir> 'refactor|Close review refactor|<every merged task id>'`, paste the findings into its brief as its source, give it a done predicate of "every listed finding resolved and the trunk's checks green", and run it through step 4 like any task. Its audit lane checks the findings. Thermo-nuclear does not run again.
+- **Everything else** goes to `findings.md` as refactoring candidates.
+
+The step is complete when the refactor task is merged or parked, or the review found nothing blocking.
+
+## 7. Land the trunk
+
+1. Fetch main. When main moved since the trunk's last sync and what landed can affect the program, send a fresh worker to merge main into the trunk with a merge commit, never a rebase, and get checks green.
+2. Open the landing PR from the trunk to main through the **prepare-pull-request** skill. Its body links every task PR and carries a closing line for every merged task's issue, in the form `docs/agents/issue-tracker.md` names (`Closes #<n>` on GitHub), because task PRs merged into the trunk close nothing.
+3. Verify it with the gates lane at its head. Add the live lane, limited to the scenarios the regression-risk rule in `references/verification.md` names, when step 1 merged anything from main.
+4. Under `merge`, merge it through **merge-when-ci-passes** at the verified head. Under `stop-at-verified`, hand the green landing PR to the user.
+
+The step is complete when the landing PR is merged, or handed over under `stop-at-verified`. A parked task blocks nothing here. Its work never merged into the trunk.
+
+## 8. Report
+
+Follow the **ketchup** skill for the final report. It covers the landing PR, what merged with links, what is parked and why, problems found and how each was solved, the screenshots, the close review's result, and `findings.md` as proposed new issues. Create an issue only on the user's yes, through the tracker in `docs/agents/issue-tracker.md`.
 
 ## Reply
 
-Restate the goal, then per task its live state, verdict, and PR link, what merged, what is parked and its reason, open gates waiting on the user, and the follow-ups proposed from `findings.md`.
+Restate the goal, then the landing PR and its state, per task its live state, verdict, and PR link, what merged into the trunk, what is parked and its reason, open gates waiting on the user, and the follow-ups proposed from `findings.md`.

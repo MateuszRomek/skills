@@ -41,7 +41,7 @@ Start a task's lanes in parallel. Each lane counts against the worker limit.
 | correctness | the lane's own read of the diff | every audit |
 | security | the lane's own security read, beside **interrogate** | `security` tasks only |
 
-`spec-standards-review` runs its two axes as two `verify-audit` units, so reserve two credits for each audit lane. When the user names further review skills, such as `code-review` or `security-review`, record them in `program.md` as audit-lane tools. The audit lane runs them, and only when the host has them. Review never becomes extra lanes, and workers never run review skills. The **thermo-nuclear-code-quality-review** skill never runs per task. It runs once at program close, per the orchestrate skill's step 6.
+`spec-standards-review` runs its two axes as two `verify-audit` units, so reserve two credits for each audit lane. When the user names further review skills, such as `code-review` or `security-review`, record them in `program.md` as audit-lane tools. The audit lane runs them, and only when the host has them. Review never becomes extra lanes, and workers never run review skills. The **thermo-nuclear-code-quality-review** skill never runs per task. It runs once over the whole trunk, per the orchestrate skill's step 6, because it judges structure across PRs and a per-task pass would cost one review for every task. Its blocking findings become one refactor task before the trunk lands on main.
 
 **Triage before fixing.** Read every lane's `Blocking` list yourself. A finding stays blocking only when it meets **What blocks** below. Move every other finding to `findings.md`. A round left with no blocking finding is a pass.
 
@@ -55,7 +55,7 @@ A fix round never starts a fresh review of the delta. When confirm fails and the
 
 **Rebase and restack.** Rerun gates at the new head. Rerun audit on the delta only when `git patch-id` shows the code changed. Rerun live only when that change touches behavior the done predicate covers. A lane whose input is unchanged keeps its verdict.
 
-**Regression risk.** A rebase or restack can break the task even when its own diff is unchanged. Treat it as a regression risk when the rebase resolved a conflict, or when what landed on main changed code the task calls, code that calls it, or state it shares. Then rerun the lanes that prove the done predicate on the new head, even with an unchanged `git patch-id`. That is live for a `behavioral` or `security` task, and gates otherwise. Drive only the done-predicate scenarios the risk reaches.
+**Regression risk.** A rebase or restack can break the task even when its own diff is unchanged. Treat it as a regression risk when the rebase resolved a conflict, or when what landed on the trunk changed code the task calls, code that calls it, or state it shares. Then rerun the lanes that prove the done predicate on the new head, even with an unchanged `git patch-id`. That is live for a `behavioral` or `security` task, and gates otherwise. Drive only the done-predicate scenarios the risk reaches.
 
 **What blocks.** Only what a lane can show: a failing run at the head, a requirement the diff misses or implements wrongly (spec `missing` or `wrong`), a breach of a documented repository standard (standards `hard`), a bug a user would hit, a security hole with a concrete path, a formal check failing on the current code, or a doc the PR made wrong. Spec `extra` and standards `judgement` findings are follow-ups. A problem the base already has blocks only when the PR copies it or newly reaches it. Everything else is a follow-up for `findings.md`.
 
@@ -64,6 +64,7 @@ A fix round never starts a fresh review of the delta. When confirm fails and the
 Every lane brief opens with this header, filled in full:
 
 ```text
+Read <agent-mode-dir>/worker.md before anything else.
 Goal of the program: <the user's goal, restated>
 Task: <task id> <title>, level <level>
 Source: <issue URL or spec section, with its full text pasted below>

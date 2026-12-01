@@ -57,7 +57,17 @@ class ClaudeAgentsTests(unittest.TestCase):
             text = (agents / "am-opus-low.md").read_text()
             self.assertIn("model: opus\n", text)
             self.assertIn("effort: low\n", text)
+            self.assertIn(f"Read `{root / 'home/.agents/agent-mode/worker.md'}` before anything else.", text)
             self.assertEqual(run(root, "global").splitlines(), ["agents: am-haiku-medium, am-opus-low"])
+
+    def test_repo_scope_points_at_the_committed_worker_rules(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "repo/.agents/agent-mode").mkdir(parents=True)
+            (root / "repo/.agents/agent-mode/models.claude-code.yaml").write_text(PROFILE)
+            run(root, "repo")
+            text = (root / "repo/.claude/agents/am-opus-low.md").read_text()
+            self.assertIn("Read `.agents/agent-mode/worker.md` before anything else.", text)
 
     def test_missing_profile_blocks(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

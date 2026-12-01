@@ -3,6 +3,7 @@
 Fill every placeholder and send the result as the worker's whole task. The worker cannot see the program directory's history, its siblings, or this chat. Paste upstream facts in full instead of pointing at them.
 
 ```text
+Read <agent-mode-dir>/worker.md before anything else.
 Goal of the program: <the user's goal, restated>
 Your task: <task id> <title>
 Source: <issue URL or spec section, with its full text pasted below>
@@ -15,7 +16,7 @@ Rules from the user:
 Context from dependencies (merged, or the stack parent):
 <for each dependency, its PR link and the facts this task relies on>
 
-Worktree: <program dir>/worktrees/<task id>, on branch orch/<slug>/<task id>, created from <main, or for a stacked task the parent's branch at <SHA>>. Run every command there.
+Worktree: <program dir>/worktrees/<task id>, on branch orch/<slug>/<task id>, created from <the trunk orch/<slug>/trunk, or for a stacked task the parent's branch, at <SHA>>. Run every command there.
 Write scope: that worktree, its branch, and <program dir>/screenshots/<task id>/.
 Leave every other path untouched, including the rest of <program dir>.
 
@@ -25,7 +26,7 @@ Steps:
 3. Read your full diff once for correctness and security: error paths, input validation at boundaries, authorization on new paths, secrets, injection, personal data. Fix what you can show. Leave review skills to the verification lanes.
 4. Run the no-comments skill on the diff.
 5. When the diff changes a feature the app verify skill <name, or none> maps, update that feature's file in its features/ map. When it changes code a formal check covers, run that check, and for an intended change update the verification as its skill says.
-6. Commit, push the branch, and open the PR through the prepare-pull-request skill. The program authorizes this PR. Its base is main, or the parent's branch for a stacked task per the orchestrate skill's references/stacks.md.
+6. Commit, push the branch, and open the PR through the prepare-pull-request skill. The program authorizes this PR. Its base is the trunk orch/<slug>/trunk, or the parent's branch for a stacked task per the orchestrate skill's references/stacks.md.
 7. Get the PR's checks green per merge-when-ci-passes steps 1 to 3. Stop before its merge step. The coordinator merges.
 
 Report, in this shape:

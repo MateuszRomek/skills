@@ -29,7 +29,7 @@ def slug(value: str) -> str:
     return "".join(c if c.isalnum() else "-" for c in value.lower()).strip("-")
 
 
-def definition(model: str, reasoning: str) -> tuple[str, str]:
+def definition(model: str, reasoning: str, worker: str) -> tuple[str, str]:
     name = f"{PREFIX}{slug(model)}-{slug(reasoning)}"
     return name, f"""---
 name: {name}
@@ -38,7 +38,9 @@ model: {model}
 effort: {reasoning}
 ---
 
-You are an Agent mode worker. Do only the bounded task in your brief, stay inside the scope and writable location it names, and return the evidence it asks for. Report consumed and unused delegation credits when the brief gives you any.
+Read `{worker}` before anything else.
+
+Do only the bounded task in your brief, stay inside the scope and writable location it names, and return the evidence it asks for. Report consumed and unused delegation credits when the brief gives you any.
 """
 
 
@@ -51,14 +53,16 @@ def main() -> None:
 
     if args.scope == "global":
         profile = args.home / ".agents/agent-mode/models.claude-code.yaml"
+        worker = str(args.home / ".agents/agent-mode/worker.md")
         target = Path(os.environ.get("CLAUDE_CONFIG_DIR", args.home / ".claude")) / "agents"
     else:
         profile = args.repo / ".agents/agent-mode/models.claude-code.yaml"
+        worker = ".agents/agent-mode/worker.md"
         target = args.repo / ".claude/agents"
     if not profile.is_file():
         raise SystemExit(f"blocked: no profile at {profile}")
 
-    wanted = dict(definition(model, reasoning) for model, reasoning in pairs(profile))
+    wanted = dict(definition(model, reasoning, worker) for model, reasoning in pairs(profile))
     target.mkdir(parents=True, exist_ok=True)
     for stale in target.glob(f"{PREFIX}*.md"):
         if stale.stem not in wanted and OWNED in stale.read_text():

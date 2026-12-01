@@ -11,6 +11,7 @@ from pathlib import Path
 
 COLUMNS = ["id", "title", "deps", "base", "level", "status", "attempts", "fixes", "max_fixes", "branch", "pr", "head", "verdict", "updated", "note"]
 FINAL = {"merged"}
+TRUNK = "trunk"
 DEFAULTS = {"fixes": "0", "max_fixes": "1"}
 LEVELS = {"light", "standard", "behavioral", "security"}
 HAS_PR = {"verifying", "merging", "merged"}
@@ -53,7 +54,10 @@ def load(program: Path) -> list[dict[str, str]]:
         cells = line.split("\t")
         if len(cells) != len(header):
             raise ProgramError(f"{path}:{number} has {len(cells)} cells, expected {len(header)}")
-        rows.append({c: DEFAULTS[c] for c in missing} | dict(zip(header, cells)))
+        row = {c: DEFAULTS[c] for c in missing} | dict(zip(header, cells))
+        if row["base"] == "main":
+            row["base"] = TRUNK
+        rows.append(row)
     return rows
 
 
@@ -85,8 +89,8 @@ def validate(rows: list[dict[str, str]]) -> None:
             raise ProgramError(f"task {row['id']} level must be one of {', '.join(sorted(LEVELS))}, got {row['level']!r}")
         if not row["max_fixes"].isdigit():
             raise ProgramError(f"task {row['id']} max_fixes must be a whole number, got {row['max_fixes']!r}")
-        if row["base"] != "main" and row["base"] not in parse_deps(row["deps"]):
-            raise ProgramError(f"task {row['id']} base must be main or one of its dependencies, got {row['base']!r}")
+        if row["base"] != TRUNK and row["base"] not in parse_deps(row["deps"]):
+            raise ProgramError(f"task {row['id']} base must be {TRUNK} or one of its dependencies, got {row['base']!r}")
     graph = {r["id"]: parse_deps(r["deps"]) for r in rows}
     state: dict[str, str] = {}
 
@@ -128,7 +132,7 @@ def stackable(rows: list[dict[str, str]]) -> list[tuple[dict[str, str], str]]:
     tasks = by_id(rows)
     out = []
     for row in rows:
-        if row["status"] != "queued" or row["base"] != "main":
+        if row["status"] != "queued" or row["base"] != TRUNK:
             continue
         open_deps = [d for d in parse_deps(row["deps"]) if tasks[d]["status"] not in FINAL]
         if len(open_deps) == 1 and tasks[open_deps[0]]["status"] in HAS_PR:
@@ -138,11 +142,29 @@ def stackable(rows: list[dict[str, str]]) -> list[tuple[dict[str, str], str]]:
 
 def restack(rows: list[dict[str, str]]) -> list[dict[str, str]]:
     tasks = by_id(rows)
-    return [r for r in rows if r["base"] != "main" and r["status"] not in FINAL and tasks[r["base"]]["status"] in FINAL]
+    return [r for r in rows if r["base"] != TRUNK and r["status"] not in FINAL and tasks[r["base"]]["status"] in FINAL]
 
 
 def now() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def new_task(spec: str) -> dict[str, str]:
+    parts = spec.split("|")
+    if len(parts) not in (2, 3):
+        raise ProgramError(f"task spec {spec!r} must be id|title or id|title|dep,dep")
+    return {c: "" for c in COLUMNS} | {
+        "id": parts[0].strip(),
+        "title": parts[1].strip(),
+        "deps": ",".join(parse_deps(parts[2])) if len(parts) == 3 else "",
+        "base": TRUNK,
+        "level": "standard",
+        "status": "queued",
+        "attempts": "0",
+        "fixes": "0",
+        "max_fixes": "1",
+        "updated": now(),
+    }
 
 
 def cmd_init(program: Path, specs: list[str]) -> str:
@@ -151,27 +173,21 @@ def cmd_init(program: Path, specs: list[str]) -> str:
         validate(rows)
         return f"exists: {len(rows)} tasks in {tasks_path(program)}"
     program.mkdir(parents=True, exist_ok=True)
-    rows = []
-    for spec in specs:
-        parts = spec.split("|")
-        if len(parts) not in (2, 3):
-            raise ProgramError(f"task spec {spec!r} must be id|title or id|title|dep,dep")
-        rows.append({c: "" for c in COLUMNS} | {
-            "id": parts[0].strip(),
-            "title": parts[1].strip(),
-            "deps": ",".join(parse_deps(parts[2])) if len(parts) == 3 else "",
-            "base": "main",
-            "level": "standard",
-            "status": "queued",
-            "attempts": "0",
-            "fixes": "0",
-            "max_fixes": "1",
-            "updated": now(),
-        })
+    rows = [new_task(spec) for spec in specs]
     if not rows:
         raise ProgramError("init needs at least one task spec")
     save(program, rows)
     return f"created: {len(rows)} tasks in {tasks_path(program)}"
+
+
+def cmd_add(program: Path, spec: str) -> str:
+    rows = load(program)
+    row = new_task(spec)
+    existing = next((r for r in rows if r["id"] == row["id"]), None)
+    if existing is not None:
+        return f"exists: {existing['id']}: {existing['status']}"
+    save(program, rows + [row])
+    return f"added: {row['id']}: queued"
 
 
 def cmd_set(program: Path, task_id: str, status: str | None, fields: list[str]) -> str:
@@ -221,7 +237,7 @@ def cmd_ready(program: Path, limit: int | None) -> str:
     lines += [f"start: {r['id']}\t{r['title']}" for r in start]
     lines += [f"waiting-for-slot: {r['id']}\t{r['title']}" for r in candidates[len(start):]]
     lines += [f"can-stack: {r['id']} on {parent}\t{r['title']}" for r, parent in stackable(rows)]
-    lines += [f"restack: {r['id']} onto main, {r['base']} merged\t{r['title']}" for r in restack(rows)]
+    lines += [f"restack: {r['id']} onto {TRUNK}, {r['base']} merged\t{r['title']}" for r in restack(rows)]
     return "\n".join(lines)
 
 
@@ -236,7 +252,7 @@ def cmd_show(program: Path) -> str:
     for r in rows:
         fixes = f"fixes {r['fixes']}/{r['max_fixes']}"
         extra = " ".join(x for x in (fixes, r["pr"], r["head"][:12], r["verdict"], r["note"]) if x)
-        base = "" if r["base"] == "main" else f"\ton[{r['base']}]"
+        base = "" if r["base"] == TRUNK else f"\ton[{r['base']}]"
         lines.append(f"{r['id']}\t{r['status']}\t{r['level']}\tdeps[{r['deps']}]{base}\t{extra}")
     done = all(r["status"] in FINAL | {"parked"} for r in rows)
     lines.append("program: settled" if done else "program: open")
@@ -249,12 +265,15 @@ def main(argv: list[str]) -> int:
     p = sub.add_parser("init", help="create tasks.tsv; a no-op when it already exists")
     p.add_argument("program", type=Path)
     p.add_argument("tasks", nargs="*", help="id|title or id|title|dep,dep")
+    p = sub.add_parser("add", help="append one queued task to an existing program; a no-op when its id exists")
+    p.add_argument("program", type=Path)
+    p.add_argument("task", help="id|title or id|title|dep,dep")
     p = sub.add_parser("set", help="move a task and update its fields")
     p.add_argument("program", type=Path)
     p.add_argument("task")
     p.add_argument("--status")
     p.add_argument("fields", nargs="*", help="key=value")
-    p = sub.add_parser("ready", help="list queued tasks whose dependencies are merged")
+    p = sub.add_parser("ready", help="list queued tasks whose dependencies merged into the trunk")
     p.add_argument("program", type=Path)
     p.add_argument("--limit", type=int, help="concurrent worker limit from the profile")
     p = sub.add_parser("show", help="print every task and whether the program is settled")
@@ -263,6 +282,8 @@ def main(argv: list[str]) -> int:
     try:
         if args.command == "init":
             out = cmd_init(args.program, args.tasks)
+        elif args.command == "add":
+            out = cmd_add(args.program, args.task)
         elif args.command == "set":
             out = cmd_set(args.program, args.task, args.status, args.fields)
         elif args.command == "ready":

@@ -109,16 +109,16 @@ class ProgramTest(unittest.TestCase):
         self.assertEqual(blocked.returncode, 1)
         self.assertIn("cannot merge before its dependencies merge: 3", blocked.stderr)
         self.advance("3", "merging", "merged")
-        self.assertIn("restack: 7 onto main, 3 merged", run("ready", self.program).stdout)
-        self.assertEqual(run("set", self.program, "7", "base=main").returncode, 0)
+        self.assertIn("restack: 7 onto trunk, 3 merged", run("ready", self.program).stdout)
+        self.assertEqual(run("set", self.program, "7", "base=trunk").returncode, 0)
         self.assertNotIn("restack", run("ready", self.program).stdout)
         self.advance("7", "merging", "merged")
 
-    def test_base_must_be_main_or_a_dependency(self) -> None:
+    def test_base_must_be_the_trunk_or_a_dependency(self) -> None:
         self.init("1|A", "2|B")
         result = run("set", self.program, "2", "base=1")
         self.assertEqual(result.returncode, 1)
-        self.assertIn("base must be main or one of its dependencies", result.stderr)
+        self.assertIn("base must be trunk or one of its dependencies", result.stderr)
 
     def test_stack_needs_every_other_dependency_merged(self) -> None:
         self.init("1|A", "2|B", "3|C|1,2")
@@ -167,6 +167,24 @@ class ProgramTest(unittest.TestCase):
         self.assertIn("fixes 0/1", run("show", self.program).stdout)
         self.advance("1", "building")
         self.assertIn("max_fixes", path.read_text().splitlines()[0])
+
+    def test_a_program_written_with_main_as_the_base_loads_on_the_trunk(self) -> None:
+        self.init("1|A")
+        path = Path(self.program) / "tasks.tsv"
+        path.write_text(path.read_text().replace("\ttrunk\t", "\tmain\t"))
+        self.assertEqual(self.move("1", "building").returncode, 0)
+        self.assertIn("\ttrunk\t", path.read_text())
+
+    def test_close_refactor_task_reopens_a_settled_program_once(self) -> None:
+        self.init("1|A")
+        self.advance("1", "building", "verifying", "merging", "merged")
+        self.assertIn("program: settled", run("show", self.program).stdout)
+        self.assertIn("added: refactor: queued", run("add", self.program, "refactor|Close review fixes|1").stdout)
+        self.assertIn("exists: refactor: queued", run("add", self.program, "refactor|Close review fixes|1").stdout)
+        self.assertIn("program: open", run("show", self.program).stdout)
+        self.assertIn("start: refactor", run("ready", self.program).stdout)
+        self.advance("refactor", "building", "verifying", "merging", "merged")
+        self.assertIn("program: settled", run("show", self.program).stdout)
 
     def test_unknown_field_is_rejected(self) -> None:
         self.init("1|A")
