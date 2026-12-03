@@ -1,6 +1,6 @@
 # Verification
 
-Each PR is verified in **lanes**. A lane is one independent check run by a fresh worker that never wrote the code. A verdict covers one head SHA, and it is clean only when every lane the task's level requires returns `PASS` at that same SHA.
+Each task is verified in **lanes** at a local, unpublished head, before its PR opens, so CI runs once per task instead of once per fix. A lane is one independent check run by a fresh worker that never wrote the code. A verdict covers one head SHA, and it is clean only when every lane the task's level requires returns `PASS` at that same SHA.
 
 ## Inventory the verification tools
 
@@ -69,13 +69,14 @@ Goal of the program: <the user's goal, restated>
 Task: <task id> <title>, level <level>
 Source: <issue URL or spec section, with its full text pasted below>
 Done predicate: <from program.md>
-PR: <url>
+Branch: <orch/<slug>/<task id>>, local and unpublished until every lane passes
+Base: <the trunk or the stack parent's branch, at <base SHA>>
 Head SHA: <full SHA>
-Scope: <full PR | delta from <old SHA> to <new SHA> | fixes listed below>
+Scope: <full diff | delta from <old SHA> to <new SHA> | fixes listed below>
 Delegation: reserved credits <n or unlimited>. Delegate through the agent-mode skill when your work calls for it.
-You are read-only toward the PR. Never push, comment, approve, or merge.
+You are read-only toward the branch. Never commit, push, comment, approve, or merge.
 Check out the head SHA in a scratch worktree of your own and remove it when done.
-First confirm the PR head equals the head SHA. If it moved, stop and report STALE.
+First confirm `git rev-parse <branch>` equals the head SHA. If it moved, stop and report STALE.
 ```
 
 Then the lane's steps.
@@ -101,7 +102,7 @@ Then the lane's steps.
 **audit**
 
 ```text
-1. Run the spec-standards-review skill with the PR's base as the fixed point and the source above as the spec. Keep each finding's axis and kind.
+1. Run the spec-standards-review skill with the base SHA as the fixed point and the source above as the spec. Keep each finding's axis and kind.
 2. Audit for correctness: error paths, edge cases, concurrency, data shape changes and their callers.
 3. For a security task only, audit for security: input validation at boundaries, authorization on every new path, secrets, injection, personal data exposure, unsafe defaults.
 4. For each formal-check failure reported by the gates lane: <failures, or none>. Replay the counterexample against the real code, using the statechart skill for TLA+ results. Report it as a code bug when every step can happen in the code, or as model drift when one cannot.

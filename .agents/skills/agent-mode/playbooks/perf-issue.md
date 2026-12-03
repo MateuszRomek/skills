@@ -18,7 +18,7 @@
    Apply the **sequence-verifiable-units** principle skill, verifying each attempt before trying the next.
 4. Parse and compare the artifacts (JSON to sqlite, diff). "Inconclusive" or wrong-surface is not a pass; flag it.
 5. Record the measurement for the local handoff and any later pull request.
-6. Finish with verified local changes. Leave publication to the user's explicit delivery request.
+6. Deliver per **Commit freely, publish once** in the agent-mode skill: verified commits on a branch, then one pull request after self-review.
 
 For sustained improvement against a metric rather than a one-off fix, use the Hillclimb playbook (`playbooks/hillclimb.md`).
 

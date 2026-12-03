@@ -1,6 +1,6 @@
 ---
 name: orchestrate
-description: "Coordinate issues, a specification, or a multi-PR plan to merged pull requests from one chat: dispatch Agent mode workers in worktrees, verify each PR in independent lanes, merge or stack in dependency order, keep the program's memory in files, and report through ketchup. Use for /orchestrate, 'orchestrate', 'deliver these issues', 'take #3 to #12 to main', or resuming or checking on a running program."
+description: "Coordinate issues, a specification, or a multi-PR plan to merged pull requests from one chat: dispatch Agent mode workers in worktrees, verify each task's local head in independent lanes, publish each PR once, merge or stack in dependency order, keep the program's memory in files, and report through ketchup. Use for /orchestrate, 'orchestrate', 'deliver these issues', 'take #3 to #12 to main', or resuming or checking on a running program."
 ---
 
 # Orchestrate
@@ -43,10 +43,10 @@ Stop and ask only at a **gate**: a schema migration, a public contract change, a
 
 Restate the user's goal in your own words.
 
-- **Resume** when `.orchestrate/<slug>/` exists. Read `program.md`, run `program.py show`, read the last rows of `decisions.tsv`. Reconcile every open task with live state: `gh pr view` and `gh pr checks` for its PR, `git branch -r` for its branch. Live state wins over the file. Record each correction as a decision row. Then continue at step 4, or at step 6 when `program.py show` prints `program: settled`.
+- **Resume** when `.orchestrate/<slug>/` exists. Read `program.md`, run `program.py show`, read the last rows of `decisions.tsv`. Reconcile every open task with live state: `git rev-parse` for its local branch head, and `gh pr view` and `gh pr checks` once its PR exists. Live state wins over the file. Record each correction as a decision row. Then continue at step 4, or at step 6 when `program.py show` prints `program: settled`.
 - **Create** otherwise. Add `.orchestrate/` to `.git/info/exclude` when it is missing there. Write `program.md` from the request: the goal, the main SHA the program starts from, the trunk, each task's source (issue number or spec section), each task's done predicate taken from its acceptance criteria, the merge policy, the user's rules (skills to use, screenshots, areas to avoid, verification rules, review skills the audit lane runs), and extra gates. Inventory the repository's verification skills per [`references/verification.md`](references/verification.md). Start `decisions.tsv` from the header in the **show-me-your-work** skill's `references/decision-log-template.tsv`. Create the trunk with `git branch orch/<slug>/trunk <main SHA>` and push it.
 
-The step is complete when the program directory exists, the trunk is pushed, and every open task's row matches its live PR and branch.
+The step is complete when the program directory exists, the trunk is pushed, and every open task's row matches its live branch and, once published, its PR.
 
 ## 2. Build the task graph
 
@@ -68,24 +68,25 @@ Each wake (a worker report, a lane verdict, a user message) runs the same reconc
 
 **Fill slots.** Run `program.py ready <program-dir> --limit <limit>`. For each `start:` line, claim the task's issue per the Agent mode claim trigger, move the task to `building`, and create its worktree yourself with `git worktree add <program-dir>/worktrees/<task-id> -b orch/<slug>/<task-id> <base>`, so every host works the same way. A retry or fix round reuses the existing worktree and branch. Then start a worker in the background through the host's native delegation per `HOST-COMPATIBILITY.md`, with the brief from [`references/worker-brief.md`](references/worker-brief.md) naming that worktree. On Claude Code that is the Agent tool with `run_in_background: true` and no `isolation`, because the worktree already exists. On Codex, use the subagent tool its live schema exposes. A host without background delegation runs one task at a time. Record the worker in a decision row. A `can-stack:` or `restack:` line follows [`references/stacks.md`](references/stacks.md).
 
-**On a worker report.** Read the diff, the PR, and the checks yourself. The summary is a claim, the diff is the evidence.
+**On a worker report.** Read the diff and the check output yourself. The summary is a claim, the diff is the evidence.
 
-- `PASS` with an open PR and green checks at a named head: set `pr` and `head`, move to `verifying`, and start the lanes the task's level requires at that head SHA, with the briefs in [`references/verification.md`](references/verification.md).
+- `PASS` with a clean worktree whose `git rev-parse HEAD` equals the reported head and passing local checks: set `head`, move to `verifying`, and start the lanes the task's level requires at that head SHA, with the briefs in [`references/verification.md`](references/verification.md).
 - `ISSUES` or `BLOCKED`: retry by cause with a fresh worker carrying the consolidated scope (original brief, the report, the branch). Use a smaller scope after a context limit, the same brief after a dropped run, and the `hardest-tasks` role after a capability failure. After two failed attempts, move the task to `parked` and raise it at the next user message.
 
 **On lane verdicts.** Wait for every lane of the task. A verdict covers one head SHA.
 
 - Every lane `PASS` at the same head: record each verdict in `verdict`, then move to `merging`.
 - Any `ISSUES`: triage per `references/verification.md` first. Non-blocking findings go to `findings.md`. With blocking findings left, move to `building` and start a fresh worker with the fix-round brief from `references/worker-brief.md`, then verify the fix with the fix-round lanes. When `program.py` refuses the move because the fix budget is spent, park the task instead.
-- `STALE`: the head moved. Reconcile the task with its live PR, then rerun the lanes at the new head.
+- `STALE`: the head moved. Reconcile the task with its live branch, then rerun the lanes at the new head.
 
-**Merge one PR at a time** into the trunk. Merges are the one serialized step. With `trunk: main` under `stop-at-verified`, stop at `merging` and list the PR for the user. Otherwise:
+**Publish and merge one task at a time** into the trunk. Merges are the one serialized step. A task's branch stays local until here, so its PR is pushed once and CI runs on code that already passed every lane.
 
-1. Fetch the trunk. Ask whether what landed since the PR's base can affect it: a conflict, a file both sides changed, or changed code the PR calls. When it can, send a fresh worker to rebase and get checks green, then rerun the lanes the rebase rule in `references/verification.md` names. When it cannot, merge without a rebase.
-2. Merge through the **merge-when-ci-passes** skill at the verified head. A code repair it would make goes to a fresh worker on that branch instead, so you never edit code.
-3. Move the task to `merged` and remove its worktree with `git worktree remove`. Run `program.py ready` again, because a merge can unblock dependents and leaves stacked children to restack.
+1. Fetch the trunk. Ask whether what landed since the task's base can affect it: a conflict, a file both sides changed, or changed code the task calls. When it can, send a fresh worker to rebase locally and run the checks, then rerun the lanes the rebase rule in `references/verification.md` names. When it cannot, publish without a rebase.
+2. Send a fresh worker with the publish brief from `references/worker-brief.md`. Set `pr` from its report. On `ISSUES`, the failing CI check is a blocking finding. Move the task to `building` for a fix round. After its lanes pass, the next publish worker pushes the fix to the same PR in one push. A second CI failure on the same task parks it. With `trunk: main` under `stop-at-verified`, stop here and list the green PR for the user.
+3. Merge through the **merge-when-ci-passes** skill at the verified head. A code repair it would make goes to a fresh worker on that branch instead, so you never edit code.
+4. Move the task to `merged` and remove its worktree with `git worktree remove`. Run `program.py ready` again, because a merge can unblock dependents and leaves stacked children to restack.
 
-**Record every event** as one decision row: what happened, why, evidence (PR, SHA, path), result. Copy each worker's out-of-scope problems into `findings.md` with the task that found it. Judge a worker by its pushes and PR activity, not its status text.
+**Record every event** as one decision row: what happened, why, evidence (PR, SHA, path), result. Copy each worker's out-of-scope problems into `findings.md` with the task that found it. Judge a worker by its commits on its branch, not its status text.
 
 ## 5. Talk to the user
 
@@ -108,9 +109,9 @@ The step is complete when the refactor task is merged or parked, or the review f
 
 ## 7. Land the trunk
 
-1. Fetch main. When main moved since the trunk's last sync and what landed can affect the program, send a fresh worker to merge main into the trunk with a merge commit, never a rebase, and get checks green.
-2. Open the landing PR from the trunk to main through the **prepare-pull-request** skill. Its body links every task PR and carries a closing line for every merged task's issue, in the form `docs/agents/issue-tracker.md` names (`Closes #<n>` on GitHub), because task PRs merged into the trunk close nothing.
-3. Verify it with the gates lane at its head. Add the live lane, limited to the scenarios the regression-risk rule in `references/verification.md` names, when step 1 merged anything from main.
+1. Fetch main. When main moved since the trunk's last sync and what landed can affect the program, send a fresh worker to merge main into the trunk with a merge commit, never a rebase, run the repository's checks locally, and push the trunk.
+2. Verify the trunk with the gates lane at its head. Add the live lane, limited to the scenarios the regression-risk rule in `references/verification.md` names, when step 1 merged anything from main.
+3. Open the landing PR from the trunk to main through the **prepare-pull-request** skill. Its body links every task PR and carries a closing line for every merged task's issue, in the form `docs/agents/issue-tracker.md` names (`Closes #<n>` on GitHub), because task PRs merged into the trunk close nothing.
 4. Under `merge`, merge it through **merge-when-ci-passes** at the verified head. Under `stop-at-verified`, hand the green landing PR to the user.
 
 The step is complete when the landing PR is merged, or handed over under `stop-at-verified`. A parked task blocks nothing here. Its work never merged into the trunk.

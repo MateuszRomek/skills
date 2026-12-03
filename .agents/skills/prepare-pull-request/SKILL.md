@@ -9,7 +9,7 @@ Treat the pull request as a briefing a reviewer can read in under a minute. Expl
 
 ## 1. Establish the handoff
 
-1. Proceed only after the user explicitly asks to prepare, open, publish, or update a pull request. That request authorizes the Git delivery needed for the pull request, but not merging it.
+1. Proceed when the user asks to prepare, open, publish, or update a pull request, or when the agent-mode skill's **Commit freely, publish once** rule or an orchestrate brief calls for one. Either authorizes the Git delivery needed for the pull request, but not merging it. Open it only on a head whose checks pass locally, so the first CI run is the only one.
 2. Inspect the branch, complete diff, commits, and validation results. Derive every statement in the pull request body from those facts.
 3. Identify the ticket being delivered from the user's request, branch context, commits, or tracker. If the ticket is ambiguous, fetch the plausible ticket before writing the body; ask the user only when the ambiguity remains material.
 

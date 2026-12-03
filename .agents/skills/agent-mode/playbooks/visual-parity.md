@@ -6,6 +6,6 @@
 2. Anti-shortcut clauses, stated and held: no harness modifications, no baseline tampering, no component restructuring to make a diff pass. If the baseline looks wrong, stop and ask, don't edit it.
 3. Make each component a semantic migration unit and dispatch the units as `feature` through [`HOST-COMPATIBILITY.md`](../../../agent-mode/HOST-COMPATIBILITY.md). Isolate writing workers by worktree (**separate-before-serializing-shared-state**). Shared primitives migrate first as a blocking phase. Setup decides how many workers execute the units.
 4. Verify each component against its baseline via image diff on the matching surface via the control skill. A nonzero diff is a fail; investigate the pixel delta, don't wave it through. `/loop` per component until the diff is zero.
-5. Finish with verified local changes per component or safe batch. Leave publication to the user's explicit delivery request.
+5. Commit per component or safe batch. Deliver per **Commit freely, publish once** in the agent-mode skill: verified commits on a branch, then one pull request after self-review.
 
 **Reply:** components migrated, the diff result for each, the baseline harness location, what's left.

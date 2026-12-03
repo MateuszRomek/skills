@@ -1,6 +1,6 @@
 # Agent Mode
 
-This is my personal collection of skills for building software with coding agents. It covers planning, implementation, verification, review, and local delivery.
+This is my personal collection of skills for building software with coding agents. It covers planning, implementation, verification, review, and delivery.
 
 Agent Mode is heavily inspired by [pstack](https://github.com/cursor/plugins/tree/main/pstack) by [Lauren Tan](https://x.com/poteto) and [Matt Pocock's skills](https://github.com/mattpocock/skills) by [Matt Pocock](https://x.com/mattpocockuk).
 
@@ -125,11 +125,12 @@ idea or specification
   -> architect or arena     compare designs, when choices remain
   -> implementation         in small, verified slices
   -> interrogate            adversarial review, when the risk warrants it
-  -> prepare-pull-request   only after you approve
+  -> self-review            full diff, local checks, no-comments
+  -> prepare-pull-request   one push, once the work is verified
   -> merge-when-ci-passes   only after you approve
 ```
 
-Skills never commit, push, open a pull request, or merge unless you explicitly ask.
+Agents commit verified work on a branch as they go. They push and open a pull request once, after the task is done, verified, and self-reviewed, because every push to a pull request reruns CI. Orchestrate verifies each task's local commit before its pull request opens. Skills never merge unless you ask, and "keep it local" stops the pull request.
 
 ## What is included
 
