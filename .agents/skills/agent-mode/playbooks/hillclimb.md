@@ -12,10 +12,10 @@ Core discipline: one change, one measurement, keep or revert. Never stack untest
    - Turn live hypotheses into bounded semantic units and dispatch them as `hillclimb` through [`HOST-COMPATIBILITY.md`](../../../agent-mode/HOST-COMPATIBILITY.md). Setup decides execution and roster size. Give each writing worker an isolated worktree, then supervise and review every diff (**guard-the-context-window**, **separate-before-serializing-shared-state**).
    - Measure before and after with the frozen harness, and run the regression gate.
    - Accept only when the metric moves past noise and the gate stays green. Otherwise revert the change in full; a tweak that "might help" does not ride along.
-   - Keep each accepted fix as a separate verified unit. Commit only when the user explicitly asks. Log the row either way, kept or reverted.
+   - Commit each accepted fix as its own verified unit. Log the row either way, kept or reverted.
    Each iteration ends in a check before the next begins (the **sequence-verifiable-units** principle skill). If the run is unattended, borrow only the wake mechanism from the Autonomous run playbook (`playbooks/autonomous-run.md`), not its stop rule. This playbook's stop criteria below govern, so a plateau means pivot, not stop.
 6. Push past the first plateau. On a stall, several rejects in a row, pivot category, combine near-misses, re-read the source, or try something more radical before concluding the hill is climbed. Correctness and simplicity outrank the number. Revert a win that breaks behavior, and keep a simplification that holds the number (the **laziness-protocol** principle skill).
 7. Stop when the predicate is met, or when the remaining ideas are genuinely marginal and not worth their cost. Don't relax the predicate to declare victory, and don't quit while cheap untried hypotheses remain. If you are stuck, surface it instead of spinning.
-8. Finish with the accepted local changes ordered by measured improvement. Leave commit and publication to the user's explicit delivery request.
+8. Order the accepted commits by measured improvement. Deliver per **Commit freely, publish once** in the agent-mode skill: verified commits on a branch, then one pull request after self-review.
 
 **Reply:** the metric and target, baseline to final with the percent delta, iterations run (kept vs reverted), each accepted fix on one line, the `decision.tsv` path, and the best idea you would try next if pushed further.
