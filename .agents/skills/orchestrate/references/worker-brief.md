@@ -26,7 +26,7 @@ Steps:
 3. Read your full diff once for correctness and security: error paths, input validation at boundaries, authorization on new paths, secrets, injection, personal data. Fix what you can show. Leave review skills to the verification lanes.
 4. Run the no-comments skill on the diff.
 5. When the diff changes a feature the app verify skill <name, or none> maps, update that feature's file in its features/ map. When it changes code a formal check covers, run that check, and for an intended change update the verification as its skill says.
-6. Run the repository's checks for the touched paths, the same ones CI runs, and fix what fails.
+6. Run the repository's fast checks for the touched paths (lint, type check, unit tests) and fix what fails. Do not reproduce the CI pipeline. Slow suites such as end-to-end and multi-platform builds stay in CI.
 7. Commit on your branch and leave the worktree clean. Do not push or open a PR. The coordinator publishes the branch once, after verification.
 
 Report, in this shape:

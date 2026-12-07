@@ -83,7 +83,7 @@ Read the leaf skill in full for any principle you apply. Each entry names when i
 **Commit freely, publish once.** A commit on a branch other than the default branch stays local and can be undone, so make one per verified unit without asking. When the task starts on the default branch, create a branch first. Stage only the files you changed. A push is publication. Each push to a pull request reruns CI and notifies reviewers, so publish a task once, when all of it is done:
 
 1. The done predicate holds on the real artifact, and you have the evidence (command output, screenshots, numbers).
-2. The repository's checks for the touched paths pass locally.
+2. The repository's fast checks for the touched paths (lint, type check, unit tests) pass locally. Do not reproduce the CI pipeline. Slow suites stay in CI.
 3. Self-review is done: you read the full diff once for correctness and security (error paths, input validation at boundaries, authorization on new paths, secrets, injection, personal data), fixed what you could show, and ran the **no-comments** skill.
 4. Every fix is committed, and steps 1 and 2 still hold at the final head.
 
