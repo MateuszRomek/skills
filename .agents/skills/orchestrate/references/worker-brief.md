@@ -26,13 +26,14 @@ Steps:
 3. Read your full diff once for correctness and security: error paths, input validation at boundaries, authorization on new paths, secrets, injection, personal data. Fix what you can show. Leave review skills to the verification lanes.
 4. Run the no-comments skill on the diff.
 5. When the diff changes a feature the app verify skill <name, or none> maps, update that feature's file in its features/ map. When it changes code a formal check covers, run that check, and for an intended change update the verification as its skill says.
-6. Commit, push the branch, and open the PR through the prepare-pull-request skill. The program authorizes this PR. Its base is the trunk orch/<slug>/trunk, or the parent's branch for a stacked task per the orchestrate skill's references/stacks.md.
-7. Get the PR's checks green per merge-when-ci-passes steps 1 to 3. Stop before its merge step. The coordinator merges.
+6. Run the repository's fast checks for the touched paths (lint, type check, unit tests) and fix what fails. Do not reproduce the CI pipeline. Slow suites such as end-to-end and multi-platform builds stay in CI.
+7. Commit on your branch and leave the worktree clean. Do not push or open a PR. The coordinator publishes the branch once, after verification.
 
 Report, in this shape:
 Status: PASS | ISSUES | BLOCKED
-PR: <url>
-Head: <full SHA the checks passed on>
+Branch: orch/<slug>/<task id>
+Head: <full SHA of your last commit, the one the checks passed on>
+Checks: <each command and its result>
 Done predicate: <the evidence, with the command output or screenshot path>
 Screenshots: <paths>
 Review fixes: <one line per defect or security finding fixed>
@@ -53,7 +54,24 @@ Steps:
 1. For each finding, write a test that fails on the current head, then make it pass. When a finding is not testable, record the manual check that proves the fix.
 2. Run the repository's checks for the touched paths.
 3. Run the no-comments skill only when the fix added comments.
-4. Commit, push, and get the PR's checks green per merge-when-ci-passes steps 1 to 3.
+4. Commit on your branch and leave the worktree clean. Do not push. The coordinator publishes after the fix is verified.
 
-Report Status, PR, Head, one line per finding with its test and result, and Out of scope.
+Report Status, Branch, Head, one line per finding with its test and result, and Out of scope.
+```
+
+## Publish brief
+
+Send this to a fresh worker when a task reaches `merging`. It reuses the header from Goal through Write scope, and replaces the steps:
+
+```text
+Verified head: <full SHA every lane passed on>
+PR base: <the trunk orch/<slug>/trunk, or main when program.md says trunk: main>
+
+Steps:
+1. Confirm `git rev-parse HEAD` in the worktree equals the verified head. If it differs, stop and report STALE.
+2. Push the branch and open its PR, or update the PR it already has, through the prepare-pull-request skill. The program authorizes this PR. Paste the lane evidence and screenshot paths into its Verification section.
+3. Get the PR's checks green per merge-when-ci-passes steps 1 to 3, without changing code. Stop before its merge step. The coordinator merges.
+4. When a check fails, do not repair it. Report ISSUES with the failing check's name and log excerpt, so the coordinator runs a fix round.
+
+Report Status (PASS | ISSUES | STALE), PR, Head, and each check's name and result.
 ```

@@ -1,6 +1,6 @@
 # Agent Mode
 
-Skills that turn Claude Code or Codex into a disciplined engineering agent. It plans before it codes, works in small verified steps, reviews its own work, and never commits, pushes, or merges unless you ask.
+Skills that turn Claude Code or Codex into a disciplined engineering agent. It plans before it codes, works in small verified steps, reviews its own work, and opens one pull request only when the work is verified. It never merges unless you ask.
 
 ## Get started
 
@@ -41,7 +41,7 @@ In Agent Mode the agent:
 - picks a playbook for the task (bug fix, feature, refactor, investigation, and others)
 - compares designs before it commits to one, and tries quick prototypes instead of asking you to guess
 - reproduces bugs first and proves that the fix works
-- stops at verified changes in your working tree, so you decide what gets committed
+- commits each verified step on a branch, then opens one pull request after it verifies and reviews the whole task, because every push to a pull request reruns CI (say "keep it local" to stop before the pull request)
 
 ## Orchestrate: from issues to merged PRs
 
@@ -55,7 +55,7 @@ Orchestrate becomes the coordinator. It never writes code itself:
 
 - it builds a dependency graph of the tasks and shows it to you before starting
 - it sends each task to a worker in its own git worktree
-- it verifies every PR independently and merges in dependency order
+- it verifies each task's local commit independently, publishes its PR once, and merges in dependency order
 - it lands the whole program on main through a single final PR
 - it keeps its memory in files, so you can close the chat and resume later
 

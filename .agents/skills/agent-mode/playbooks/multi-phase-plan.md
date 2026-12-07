@@ -53,7 +53,7 @@ Tests alone are not sufficient verification. A PR is verified only when its unit
 
 ### Delivery, for every PR
 
-- [ ] Keep every slice local until the user explicitly asks for commits or pull requests.
+- [ ] Publish each slice per **Commit freely, publish once** in the agent-mode skill: one pull request per slice, opened after its verification.
 - [ ] Open each PR through prepare-pull-request. A stack child targets its parent branch.
 - [ ] Run the repo's lint and typecheck once before the PR-facing push. Push with hooks on.
 - [ ] Run no-comments before review.

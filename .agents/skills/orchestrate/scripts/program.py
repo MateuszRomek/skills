@@ -14,7 +14,7 @@ FINAL = {"merged"}
 TRUNK = "trunk"
 DEFAULTS = {"fixes": "0", "max_fixes": "1"}
 LEVELS = {"light", "standard", "behavioral", "security"}
-HAS_PR = {"verifying", "merging", "merged"}
+HAS_HEAD = {"verifying", "merging", "merged"}
 TRANSITIONS = {
     "queued": {"building", "parked"},
     "building": {"verifying", "queued", "parked"},
@@ -118,7 +118,7 @@ def waiting_on(row: dict[str, str], rows: list[dict[str, str]]) -> list[str]:
     blocked = []
     for dep in parse_deps(row["deps"]):
         status = tasks[dep]["status"]
-        if status in FINAL or (dep == row["base"] and status in HAS_PR):
+        if status in FINAL or (dep == row["base"] and status in HAS_HEAD):
             continue
         blocked.append(dep)
     return blocked
@@ -135,7 +135,7 @@ def stackable(rows: list[dict[str, str]]) -> list[tuple[dict[str, str], str]]:
         if row["status"] != "queued" or row["base"] != TRUNK:
             continue
         open_deps = [d for d in parse_deps(row["deps"]) if tasks[d]["status"] not in FINAL]
-        if len(open_deps) == 1 and tasks[open_deps[0]]["status"] in HAS_PR:
+        if len(open_deps) == 1 and tasks[open_deps[0]]["status"] in HAS_HEAD:
             out.append((row, open_deps[0]))
     return out
 

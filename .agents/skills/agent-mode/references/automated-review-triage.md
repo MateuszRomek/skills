@@ -32,7 +32,7 @@ Keep unrelated cleanup out of the repair. Re-read the changed diff after the fix
 
 ## Preserve the delivery boundary
 
-Classifying and repairing findings is local work. Replying to comments, resolving threads, committing, pushing, or updating a pull request requires explicit current authorization and the repository's delivery skill.
+Classifying and repairing findings is local work. Commit each repair, verify all of them, and push them together in one push, because each push reruns CI. Replying to comments and resolving threads require explicit current authorization.
 
 ## Report
 

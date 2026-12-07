@@ -11,10 +11,10 @@
    - **Smallest safe decomposition.** Name the smallest independently verifiable semantic units; do not translate them into a worker count.
 4. Turn implementation slices into semantic work units and dispatch them as `feature` through [`HOST-COMPATIBILITY.md`](../../../agent-mode/HOST-COMPATIBILITY.md). Give each unit file paths, the named data shape and organizing structure from **principle-model-the-domain**, and success criteria. The profile decides whether the coordinator or workers execute them. Review every returned diff. When implementation admits genuinely competing shapes, use **arena**; its own configured routes control the comparison. Comments per **Comments**. For upstream-derived files, re-ground against the source. Port shared-primitive improvements to every consumer and verify each.
 5. Verify on the matching surface. "Inconclusive" or wrong-surface is not a pass; flag it.
-6. Build and verify small ordered units. Preserve that order in commits only when the user explicitly asks for them.
+6. Build and verify small ordered units. Commit them in that order.
    Use the **sequence-verifiable-units** principle skill, verifying each small unit before the next.
 7. If the design is contested, `interrogate` before implementation.
-8. Finish with verified local changes. Leave publication to the user's explicit delivery request.
+8. Deliver per **Commit freely, publish once** in the agent-mode skill: verified commits on a branch, then one pull request after self-review.
 
 Code-coupled work stays one semantic unit unless it produces independently verifiable artifacts. Independent artifacts become separate units after blocking prerequisites finish. Worker count never follows from this decomposition; setup owns it. Rewrite the checkpoint at phase boundaries.
 

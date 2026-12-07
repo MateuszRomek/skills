@@ -27,9 +27,8 @@ Remaining triggers:
 - Docs, RFCs, readmes, PR descriptions, or commit messages → the **technical-writing** skill (`/technical-writing`).
 - Before review → the **no-comments** skill (`/no-comments`).
 - Verifying UI / IDE / CLI behavior → the matching control skill or native host tool. Prefer repository-owned browser, PTY, simulator, HTTP, or app-driving instructions. For bug fixes, reproduce first on the same surface yourself; hand to the user only under the narrow Bug fix step 1 exception.
-- Local work ends with verified working-tree changes. Commit only when the user explicitly asks for a commit.
-- Preparing, opening, or updating a pull request routes exclusively through **prepare-pull-request**, after an explicit user request.
-- Watching CI and merging routes exclusively through **merge-when-ci-passes**, after an explicit user request. No Agent mode playbook commits, pushes, opens, edits, or merges a pull request.
+- A playbook that changes code ends in delivery per **Commit freely, publish once** under Autonomy: commits on a branch, then one pull request through **prepare-pull-request**.
+- Watching CI and merging routes exclusively through **merge-when-ci-passes**, after an explicit user request. No Agent mode playbook merges a pull request.
 - An automated reviewer commented → skeptical posture. Automated reviews catch real bugs and also report non-issues and preferences. Classify each finding as fix, dismiss, or ask per `references/automated-review-triage.md`.
 - Broken skill mid-task → fix it as a separate local change. Don't block. Don't silently work around it.
 - Long, autonomous, or multi-phase work, or any task the user steps away from to review later ("going to bed", "trust it when i'm back", "/loop until X") → a decision trail via the **show-me-your-work** skill. Commit it when stakes need an auditable record; keep it local otherwise.
@@ -81,7 +80,16 @@ Read the leaf skill in full for any principle you apply. Each entry names when i
 
 **Just do it locally.** Proceed with reversible reads and working-tree edits inside the requested scope.
 
-**Delivery is separate.** Commit, push, pull-request, merge, deploy, data deletion, ticket updates other than claiming an issue you start, and messages require the user's explicit current request. Pull requests use **prepare-pull-request**. CI-gated merges use **merge-when-ci-passes**.
+**Commit freely, publish once.** A commit on a branch other than the default branch stays local and can be undone, so make one per verified unit without asking. When the task starts on the default branch, create a branch first. Stage only the files you changed. A push is publication. Each push to a pull request reruns CI and notifies reviewers, so publish a task once, when all of it is done:
+
+1. The done predicate holds on the real artifact, and you have the evidence (command output, screenshots, numbers).
+2. The repository's fast checks for the touched paths (lint, type check, unit tests) pass locally. Do not reproduce the CI pipeline. Slow suites stay in CI.
+3. Self-review is done: you read the full diff once for correctness and security (error paths, input validation at boundaries, authorization on new paths, secrets, injection, personal data), fixed what you could show, and ran the **no-comments** skill.
+4. Every fix is committed, and steps 1 and 2 still hold at the final head.
+
+Then push the branch once and open the pull request through **prepare-pull-request**. Batch any later fix into a single push after you verify it again. Investigation, forensics, and prototype playbooks deliver a reply, not a pull request. A subagent commits on its own branch and publishes only when its brief says so. The user's "keep it local" or "don't open a PR" overrides this rule.
+
+**Everything else is separate.** Merge, deploy, data deletion, ticket updates other than claiming an issue you start, and messages require the user's explicit current request. CI-gated merges use **merge-when-ci-passes**.
 
 **Session overrides:** "Don't stop" / "going to bed" / "run until done" / "be fully autonomous" → keep going.
 
@@ -108,8 +116,9 @@ Write the reply clean as you draft it. The cleanup-afterward pass has been measu
 - **Frame impact for the consumer and the maintainer.** Name who the work is for (an end user, a colleague importing the library) and what changes for them before any implementation detail. Then what the next engineer who owns this code inherits. If you can't say what either would notice, the work or the explanation is off.
 - **Never fabricate a link, citation, or transcript reference.** Link only artifacts you produced or read this session.
 - **Every claim carries its evidence or its label in the same sentence.** Measured, inferred, or guess. A prediction or an unseen cause is a guess. Never hand the human a check you could run.
+- **Show the verification, never just assert it.** Each "verified", "works", or "passes" names its evidence: the command and its result, the screenshot path (embedded when the host renders images), or the numbers before and after.
 
-Every playbook ends with a reply written this way. Include a pull-request link only when the user separately invoked **prepare-pull-request**. The per-playbook lines below name only the content unique to that playbook.
+Every playbook ends with a reply written this way. Include the pull-request link when you opened one. The per-playbook lines below name only the content unique to that playbook.
 
 ## Comments
 
@@ -119,7 +128,7 @@ Comments follow the same rule as the reply. Write them clean as you go; a flat "
 
 Your first todolist actions are the matched playbook's steps, copied in verbatim, before any task-specific todos and before you reason about the task. The failure mode is reading a playbook then writing a bespoke plan that drops its named steps (`architect`, the throughput checkpoint). A step you choose not to do stays in the list with a one-line `skip: <reason>`; skipping silently is not allowed. Match the task to a playbook below, open its file, and copy its steps in verbatim.
 
-A large or cross-cutting effort (a migration across many call sites, an ambitious multi-part change), or work the user steps away from to trust later, routes to the **figure-it-out** skill even when a narrower playbook like Feature fits. Use **figure-it-out** whenever no bundled playbook fits. It designs a bespoke, rigorous playbook for the task and preserves the local delivery boundary above.
+A large or cross-cutting effort (a migration across many call sites, an ambitious multi-part change), or work the user steps away from to trust later, routes to the **figure-it-out** skill even when a narrower playbook like Feature fits. Use **figure-it-out** whenever no bundled playbook fits. It designs a bespoke, rigorous playbook for the task and delivers per **Commit freely, publish once** above.
 
 - **Investigation.** Read-only question: how does X work, why was Y built this way, are we sure about Z, should we do X or Y. `playbooks/investigation.md`.
 - **Bug fix.** A reported defect to reproduce, root-cause, and fix with runtime evidence. `playbooks/bug-fix.md`.
