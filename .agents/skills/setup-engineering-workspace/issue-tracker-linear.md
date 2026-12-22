@@ -26,13 +26,6 @@ Call `save_issue` with `id: <identifier>` and `assignee: "me"`. Skip it when the
 
 Call `get_issue` with the identifier, then `list_comments`.
 
-## Wayfinding operations
+## Blocking
 
-Used by `/wayfinder`. The **map** is a single issue with **child** issues as tickets.
-
-- **Map**: a single issue labelled `wayfinder:map`, holding the Notes / Decisions-so-far / Fog body.
-- **Child ticket**: an issue created with `parentId` set to the map. Labels: `wayfinder:<type>` (`research`/`prototype`/`grilling`/`task`).
-- **Blocking**: `save_issue` with `blockedBy` on the child. A ticket is unblocked when every blocker is completed or canceled.
-- **Frontier query**: `list_issues` with `parentId` set to the map, then drop completed, assigned, and blocked tickets; first in map order wins.
-- **Claim**: claim the issue as above, the session's first write.
-- **Resolve**: `save_comment` with the answer, move the issue to a completed state, then append a context pointer (gist + link) to the map's Decisions-so-far with `save_issue` and `patch`.
+`save_issue` with `blockedBy` on the blocked issue. A ticket is unblocked when every blocker is completed or canceled.

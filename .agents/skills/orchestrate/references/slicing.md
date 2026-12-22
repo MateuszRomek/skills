@@ -1,6 +1,6 @@
 # Slicing a specification
 
-Read this when the program's input is a specification or a multi-phase plan instead of a list of issues. The result is the task list for `program.py init`.
+Read this when the program's input is a specification, a multi-phase plan, or a described problem instead of a list of issues. For a described problem, the outcomes in `program.md` are the specification. The result is the task list for `program.py init`.
 
 ## Acceptance matrix
 
