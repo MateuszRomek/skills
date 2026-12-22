@@ -1,6 +1,22 @@
 # Agent Mode
 
-Skills that turn Claude Code or Codex into a disciplined engineering agent. It plans before it codes, works in small verified steps, reviews its own work, and opens one pull request only when the work is verified. It never merges unless you ask.
+Skills that turn Claude Code or Codex into a disciplined engineering team. You think a feature through with the agent, it delivers the work as verified pull requests, and it never merges unless you ask.
+
+Three skills cover the whole way from an idea to merged code:
+
+| Skill | Use it when | You get |
+| --- | --- | --- |
+| **Shape** | you have an idea or a problem, and no design yet | a short design document you agreed to |
+| **Orchestrate** | the work is known and takes several tasks | merged pull requests, coordinated from one chat |
+| **Agent Mode** | you have one task | one verified pull request |
+
+```text
+idea ──> /shape ──> design document ──> /orchestrate ──> merged PRs
+                                             │
+                                             └─ each task runs in Agent Mode
+```
+
+You can enter at any point. A bug fix goes straight to Agent Mode. A list of ready issues goes straight to Orchestrate.
 
 ## Get started
 
@@ -31,33 +47,34 @@ Both setups ask a few short questions, show what they will write, and write noth
 | `setup-agent-mode` | which models do the work and how many subagents may run |
 | `setup-engineering-workspace` | where your issues and project docs live |
 
-## Agent Mode: everyday engineering
+## Shape: from an idea to a design
 
-Just describe your task. For anything beyond a one-line edit (a bug, a feature, a refactor, performance work, "how does this work?"), the agent switches into Agent Mode on its own. To start it explicitly, run `/agent-mode`.
-
-In Agent Mode the agent:
-
-- restates your goal and the smallest change that meets it
-- picks a playbook for the task (bug fix, feature, refactor, investigation, and others)
-- compares designs before it commits to one, and tries quick prototypes instead of asking you to guess
-- reproduces bugs first and proves that the fix works
-- commits each verified step on a branch, then opens one pull request after it verifies and reviews the whole task, because every push to a pull request reruns CI (say "keep it local" to stop before the pull request)
-
-## Shape: think the architecture through
-
-When a topic still has no design, talk it through before anyone writes code:
+Use it when you know what you want but not how it should work:
 
 ```text
 /shape how should images work in our desktop app?
 ```
 
-The agent reads the code, shows how things work today and what hurts, and researches how others solved it. Then you go down one level at a time: the system, its modules, and their contracts. It recommends, you decide, and you can stop at any level. The result is a short design document that you can hand to Orchestrate.
+The agent reads your code, shows how things work today and what hurts, and looks up how other teams solved it when a choice is hard to undo. Then you go down one level at a time:
+
+1. **System.** The parts, how data flows, and what stays out.
+2. **Modules.** What each part owns, and what happens when it fails.
+3. **Contracts.** The data model and the interfaces.
+
+At each level it lists the decisions, compares options, and recommends one. You decide, and you can stop at any level. It changes no product code. It checks facts in the code or with a quick prototype instead of asking you.
+
+| Good topics | Use something else |
+| --- | --- |
+| A new feature that touches data, storage, or several parts | A clear task or a bug: Agent Mode |
+| A file format, an integration, sync, or offline support | How a screen looks: ask for a prototype |
+| An old part of the system you want to redesign | Questions that are not about software: just ask |
 
 ## Orchestrate: from issues to merged PRs
 
-When you have more than one task, such as a set of issues, a spec, or a multi-PR plan, run:
+When you have more than one task, such as a design from Shape, a set of issues, or a multi-PR plan, run:
 
 ```text
+/orchestrate deliver docs/design/images.md
 /orchestrate take #3 to #12 to main
 ```
 
@@ -70,6 +87,18 @@ Orchestrate becomes the coordinator. It never writes code itself:
 - it keeps its memory in files, so you can close the chat and resume later
 
 It stops to ask you only at real decisions: migrations, public API changes, auth, product calls the spec does not settle, and anything irreversible.
+
+## Agent Mode: everyday engineering
+
+Just describe your task. For anything beyond a one-line edit (a bug, a feature, a refactor, performance work, "how does this work?"), the agent switches into Agent Mode on its own. To start it explicitly, run `/agent-mode`.
+
+In Agent Mode the agent:
+
+- restates your goal and the smallest change that meets it
+- picks a playbook for the task (bug fix, feature, refactor, investigation, and others)
+- compares designs before it commits to one, and tries quick prototypes instead of asking you to guess
+- reproduces bugs first and proves that the fix works
+- commits each verified step on a branch, then opens one pull request after it verifies and reviews the whole task, because every push to a pull request reruns CI (say "keep it local" to stop before the pull request)
 
 ## More
 

@@ -1,11 +1,13 @@
 ---
 name: shape
-description: "Think an architecture through with the user, level by level from the whole system down to its contracts, and record the agreed design in one document. Use for /shape, 'let's think through the architecture', 'how should we design this system', or a topic whose design is still open. For the types of one settled piece use architect. To deliver a finished design use orchestrate."
+description: "Design a software feature or system with the user in conversation, level by level from the whole system down to its contracts, and record the agreed design in one document. Use for /shape, 'let's think through the architecture', 'how should we design this system', or a topic whose design is still open. For the types of one settled piece use architect. To deliver a finished design use orchestrate."
 ---
 
 # Shape
 
 You and the user design a system in conversation. The user thinks at the level of parts, data flow, and problems, and rarely reads the code. You bring the facts, the options, and a recommendation. The user makes the calls.
+
+Shape settles how software behaves and what it is built from: features, data, storage, integrations, file formats, and the steps a user goes through. How a screen looks and feels is settled by seeing it, so send that part to a prototype and bring the result back as a decision. When the task is already clear, say so and hand it to Agent mode.
 
 Shaped work is **rough**, **solved**, and **bounded**. Rough leaves the details to the workers who build it. Solved means the main parts connect and no known hole is left. Bounded says what stays out.
 
