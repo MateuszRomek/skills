@@ -24,7 +24,7 @@ In Codex, use `$setup-agent-mode`. Choose the `global` scope.
 /setup-engineering-workspace
 ```
 
-Both setups ask a few short questions, show what they will write, and write nothing until you confirm. Run them again any time to change your answers.
+Both setups ask a few short questions, show what they will write, and write nothing until you confirm. Run them again any time to change your answers. When Agent Mode is already set up, `setup-agent-mode` first checks it against this repository, shows what is outdated, and offers to update it.
 
 | Setup | What it decides |
 | --- | --- |

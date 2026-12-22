@@ -1,6 +1,6 @@
 ---
 name: setup-agent-mode
-description: "Set up Agent mode globally or in one repository: install its skills and shared files, interview model preferences, research current model docs and pricing, recommend the model and reasoning effort for each role, then write the delegation profile, the Claude Code worker agents, and the session hooks. Use for /setup-agent-mode, configure agent mode, choosing models for agent roles, changing its execution profile, or turning automatic Agent mode routing on or off."
+description: "Set up Agent mode globally or in one repository: install its skills and shared files, interview model preferences, research current model docs and pricing, recommend the model and reasoning effort for each role, then write the delegation profile, the Claude Code worker agents, and the session hooks. Use for /setup-agent-mode, configure agent mode, choosing models for agent roles, changing its execution profile, checking whether the setup is outdated and updating it, or turning automatic Agent mode routing on or off."
 ---
 
 # Setup Agent mode
@@ -18,11 +18,22 @@ Set up Agent mode for one **scope**, `global` or `repo`, and install every piece
 
 A `global` setup touches nothing in the current repository. A `repo` setup touches nothing in the home directory, and its files are meant to be committed. When both exist, the repository profile wins for that checkout. The selected profile is the only persistent source of delegation limits, worker counts, models, reasoning efforts, and inheritance choices. [`assets/agent-mode/ROUTING.md`](assets/agent-mode/ROUTING.md) defines only the stable role names and their work semantics; it contains no execution defaults.
 
+## Update an existing setup
+
+Take this branch when the scope already has a profile and the user did not ask to choose models. It replaces the steps below, except where it names one.
+
+1. **Check.** Run `python3 <skill-dir>/scripts/check-setup.py <host> <scope>` from the repository. It compares the installed skills with the published repository, and the shared files, profile, Claude Code workers, and session hooks with what this skill would install. It changes nothing.
+2. **Report.** Show every row that is not `current`, with the upstream commits listed for each `outdated` skill, and say what each change means for the user. `unknown` means the published version could not be read, so report freshness as unverified. `available` skills are optional unless `agent-mode` routes to them. `off` hooks are the user's choice. `masked` means this checkout uses its own profile, so offer the `repo` scope as a separate update.
+3. **Apply.** Propose the fixes as one list and wait for the user's confirmation. Then apply them in this order: skills with step 2, which ends by rereading the updated `SKILL.md`; shared files with step 3; an `invalid` profile as described below; workers with step 11; `outdated` hooks with step 12.
+4. **Recheck.** Run the check again. The update is done when every remaining row is `current`, `available`, `off`, `masked`, or explained to the user.
+
+An `invalid` profile usually means the role catalog changed. Propose values for the affected entries only, using steps 4 and 6, and keep every other assignment and limit. Write the profile after the user confirms those entries, then validate it with step 9.
+
 ## Steps
 
 ### 1. Choose the scope
 
-Ask the user which scope to set up, unless their request already names it. Explain the choice in one line each: `global` gives the same setup in every repository on this machine, and `repo` puts the setup in this repository so teammates and cloud environments get it from git. Recommend `global` for a personal setup. Detect what already exists in both scopes, using the table, and show it with the question.
+Ask the user which scope to set up, unless their request already names it. Explain the choice in one line each: `global` gives the same setup in every repository on this machine, and `repo` puts the setup in this repository so teammates and cloud environments get it from git. Recommend `global` for a personal setup. Detect what already exists in both scopes, using the table, and show it with the question. When the chosen scope already has a profile, continue with [Update an existing setup](#update-an-existing-setup) unless the user asked to choose models.
 
 Complete this step when the user has named one scope. Use that scope for every later step.
 
