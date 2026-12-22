@@ -21,7 +21,7 @@ The only file you write in the repository is the **design document**, `docs/desi
 
 ## 1. Ground
 
-Resume when the design document exists: read it, check its claims about the code against the current code, and continue at the first open level.
+Resume when the design document exists: read it, check its claims about the code against the current code, and continue from its Open section at the first open level.
 
 Otherwise trace the parts the topic touches with the **how** skill, and with **why** when a past decision limits the options. Read `CONTEXT.md` and the ADRs for the area when they exist. For a new project, the user's goal and constraints take the place of the code.
 
@@ -30,13 +30,15 @@ Then send the first message:
 1. The question this design has to settle, in one sentence.
 2. How it works today, as one diagram and a few plain sentences.
 3. What hurts, each problem with its evidence.
-4. The first decision, as described under Talk.
+4. The decisions the first level has to settle, one line each, then the first of them as described under Talk.
 
-When the topic has one sensible answer, say so, give it, and offer to stop here.
+When the topic has one sensible answer, say so, give it, and offer to stop here. When it holds several systems that can be designed apart, propose one document for each and an order, then shape the first.
 
 ## 2. Go down the levels
 
-Work one level at a time. A level is done when its decisions are settled and the user has agreed to the picture you showed. Agreement covers only what you showed.
+Work one level at a time. Start it by listing every decision it has to settle, in the order they depend on each other, and show the user the list. Add to it when an answer raises a new one.
+
+A level is done when every decision on the list is settled, deferred with a reason, or cut from scope, and the user has agreed to the picture you showed. Agreement covers only what you showed. Deferred decisions go under Open in the design document.
 
 | Level | Settles | Picture |
 | --- | --- | --- |
@@ -89,6 +91,10 @@ Status: shaping, <level> open | agreed <date>
 ## Decisions
 <Each decision: the choice, what lost and why, what we accept, how we know. Mark who made it, you or the agent.>
 
+## Open
+<Questions: each decision still to make, and what it waits for.>
+<Not clear yet: each area you expect to matter but cannot phrase as a question, and what would make it clear.>
+
 ## Risks
 <Each risk and its first sign of trouble.>
 
@@ -100,7 +106,7 @@ Offer an ADR through the **domain-modeling** skill for a decision that outlives 
 
 ## 4. Hand off
 
-Reread the document as a worker who never saw the conversation. Every outcome needs a part that delivers it and a way to observe it. Fix what you can and bring the rest to the user as decisions.
+Reread the document as a worker who never saw the conversation. Every outcome needs a part that delivers it and a way to observe it. Every item under Open is settled, cut, or moved to Left to the builder when a wrong guess is cheap to undo. Fix what you can and bring the rest to the user as decisions.
 
 Ask the user to agree to the document. On a yes, set its status to agreed and commit it on a branch. Then name the next step and wait:
 
