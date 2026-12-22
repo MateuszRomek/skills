@@ -44,6 +44,24 @@ Do only the bounded task in your brief, stay inside the scope and writable locat
 """
 
 
+def plan(scope: str, repo: Path, home: Path) -> tuple[Path, dict[str, str]]:
+    if scope == "global":
+        profile = home / ".agents/agent-mode/models.claude-code.yaml"
+        worker = str(home / ".agents/agent-mode/worker.md")
+        target = Path(os.environ.get("CLAUDE_CONFIG_DIR", home / ".claude")) / "agents"
+    else:
+        profile = repo / ".agents/agent-mode/models.claude-code.yaml"
+        worker = ".agents/agent-mode/worker.md"
+        target = repo / ".claude/agents"
+    if not profile.is_file():
+        raise SystemExit(f"blocked: no profile at {profile}")
+    return target, dict(definition(model, reasoning, worker) for model, reasoning in pairs(profile))
+
+
+def stale(target: Path, wanted: dict[str, str]) -> list[Path]:
+    return [path for path in sorted(target.glob(f"{PREFIX}*.md")) if path.stem not in wanted and OWNED in path.read_text()]
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Write one Claude Code subagent per model and effort pair the profile routes to.")
     parser.add_argument("scope", choices=["repo", "global"])
@@ -51,23 +69,11 @@ def main() -> None:
     parser.add_argument("--home", type=Path, default=Path.home())
     args = parser.parse_args()
 
-    if args.scope == "global":
-        profile = args.home / ".agents/agent-mode/models.claude-code.yaml"
-        worker = str(args.home / ".agents/agent-mode/worker.md")
-        target = Path(os.environ.get("CLAUDE_CONFIG_DIR", args.home / ".claude")) / "agents"
-    else:
-        profile = args.repo / ".agents/agent-mode/models.claude-code.yaml"
-        worker = ".agents/agent-mode/worker.md"
-        target = args.repo / ".claude/agents"
-    if not profile.is_file():
-        raise SystemExit(f"blocked: no profile at {profile}")
-
-    wanted = dict(definition(model, reasoning, worker) for model, reasoning in pairs(profile))
+    target, wanted = plan(args.scope, args.repo, args.home)
     target.mkdir(parents=True, exist_ok=True)
-    for stale in target.glob(f"{PREFIX}*.md"):
-        if stale.stem not in wanted and OWNED in stale.read_text():
-            stale.unlink()
-            print(f"removed: {stale}")
+    for path in stale(target, wanted):
+        path.unlink()
+        print(f"removed: {path}")
     for name, text in wanted.items():
         path = target / f"{name}.md"
         if not path.is_file() or path.read_text() != text:
