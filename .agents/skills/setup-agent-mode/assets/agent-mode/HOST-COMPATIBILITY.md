@@ -57,6 +57,8 @@ Missing profiles, version 1 profiles, host mismatches, missing roles, invalid ro
 
 Treat configured model identifiers as host-local. Validate explicit model and reasoning values against the live delegation schema when it exposes them. If the host rejects a value, stop that route, apply its configured coordinator behavior, and report the stale entry. Do not substitute or inherit an assignment the user did not configure.
 
+On Claude Code, start each worker entry as the subagent type `am-<model>-<reasoning>`, such as `am-opus-low` for `model: opus` with `reasoning: low`. Setup generates that agent from the profile, and it pins both values. Leave the per-call model and effort unset, because they override the pinned values. When the agent is missing, the route is stale: use the role's configured coordinator behavior and ask the user to run `setup-agent-mode`. Start an `inherit-parent` entry as the general-purpose agent.
+
 ## Delegation preflight
 
 Before the first delegation in a top-level Agent mode workflow, report the resolved execution plan in one compact block:
