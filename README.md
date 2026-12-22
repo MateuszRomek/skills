@@ -7,7 +7,7 @@ Three skills cover the whole way from an idea to merged code:
 | Skill | Use it when | You get |
 | --- | --- | --- |
 | **Shape** | you have an idea or a problem, and no design yet | a short design document you agreed to |
-| **Orchestrate** | the work is known and takes several tasks | merged pull requests, coordinated from one chat |
+| **Orchestrate** | you know what you want done, and it takes several tasks | merged pull requests, coordinated from one chat |
 | **Agent Mode** | you have one task | one verified pull request |
 
 ```text
@@ -69,18 +69,19 @@ At each level it lists the decisions, compares options, and recommends one. You 
 | A file format, an integration, sync, or offline support | How a screen looks: ask for a prototype |
 | An old part of the system you want to redesign | Questions that are not about software: just ask |
 
-## Orchestrate: from issues to merged PRs
+## Orchestrate: from a plan or a problem to merged PRs
 
-When you have more than one task, such as a design from Shape, a set of issues, or a multi-PR plan, run:
+Use it for work that takes more than one step. Give it a design from Shape, a set of issues, a multi-step plan, or just a description of the problem, and it splits the work into tasks for you:
 
 ```text
 /orchestrate deliver docs/design/images.md
 /orchestrate take #3 to #12 to main
+/orchestrate search is slow and misses results in long documents. split it into tasks and fix it
 ```
 
 Orchestrate becomes the coordinator. It never writes code itself:
 
-- it builds a dependency graph of the tasks and shows it to you before starting
+- it splits the work into tasks, orders them by what depends on what, and shows you the plan before starting
 - it sends each task to a worker in its own git worktree
 - it verifies each task's local commit independently, publishes its PR once, and merges in dependency order
 - it lands the whole program on main through a single final PR
