@@ -43,6 +43,16 @@ In Agent Mode the agent:
 - reproduces bugs first and proves that the fix works
 - commits each verified step on a branch, then opens one pull request after it verifies and reviews the whole task, because every push to a pull request reruns CI (say "keep it local" to stop before the pull request)
 
+## Shape: think the architecture through
+
+When a topic still has no design, talk it through before anyone writes code:
+
+```text
+/shape how should images work in our desktop app?
+```
+
+The agent reads the code, shows how things work today and what hurts, and researches how others solved it. Then you go down one level at a time: the system, its modules, and their contracts. It recommends, you decide, and you can stop at any level. The result is a short design document that you can hand to Orchestrate.
+
 ## Orchestrate: from issues to merged PRs
 
 When you have more than one task, such as a set of issues, a spec, or a multi-PR plan, run:

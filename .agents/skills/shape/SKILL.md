@@ -40,6 +40,8 @@ Work one level at a time. Start it by listing every decision it has to settle, i
 
 A level is done when every decision on the list is settled, deferred with a reason, or cut from scope, and the user has agreed to the picture you showed. Agreement covers only what you showed. Deferred decisions go under Open in the design document.
 
+Name the level in every message, so the user always knows how deep the conversation is. When you close a level, show its picture, including which part owns what, and list the calls you made yourself. When you recommend stopping, name what the next level would have settled and who decides it instead.
+
 | Level | Settles | Picture |
 | --- | --- | --- |
 | **System** | what the parts are, what they talk to, where data lives, what stays out | parts and data flow |
