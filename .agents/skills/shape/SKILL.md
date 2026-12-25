@@ -1,6 +1,6 @@
 ---
 name: shape
-description: "Design a software feature or system with the user in conversation, level by level from the whole system down to its contracts, and record the agreed design in one document. Use for /shape, 'let's think through the architecture', 'how should we design this system', or a topic whose design is still open. For the types of one settled piece use architect. To deliver a finished design use orchestrate."
+description: "Design a software feature or system with the user in conversation, level by level from the whole system down to its contracts, and record the agreed design as one issue in the project's tracker. Use for /shape, 'let's think through the architecture', 'how should we design this system', or a topic whose design is still open. For the types of one settled piece use architect. To deliver a finished design use orchestrate."
 ---
 
 # Shape
@@ -11,7 +11,7 @@ Shape settles how software behaves and what it is built from: features, data, st
 
 Shaped work is **rough**, **solved**, and **bounded**. Rough leaves the details to the workers who build it. Solved means the main parts connect and no known hole is left. Bounded says what stays out.
 
-The only file you write in the repository is the **design document**, `docs/design/<topic>.md`, or the place the repository already keeps such documents. Prototypes go in a scratch directory. This skill waits for the user at the end of every level, which overrides Agent mode's rule to keep going.
+The result is the **design**, one text that lives in the project's issue tracker. Shaping writes nothing in the repository: the draft and prototypes go in a scratch directory. Write the design to a repository file only when the user asks for one, even when earlier designs are already there. This skill waits for the user at the end of every level, which overrides Agent mode's rule to keep going.
 
 ## Evidence
 
@@ -23,7 +23,7 @@ The only file you write in the repository is the **design document**, `docs/desi
 
 ## 1. Ground
 
-Resume when the design document exists: read it, check its claims about the code against the current code, and continue from its Open section at the first open level.
+Resume when the user points to an existing design, as an issue or a file: read it, check its claims about the code against the current code, and continue from its Open section at the first open level.
 
 Otherwise trace the parts the topic touches with the **how** skill, and with **why** when a past decision limits the options. Read `CONTEXT.md` and the ADRs for the area when they exist. For a new project, the user's goal and constraints take the place of the code.
 
@@ -34,13 +34,13 @@ Then send the first message:
 3. What hurts, each problem with its evidence.
 4. The decisions the first level has to settle, one line each, then the first of them as described under Talk.
 
-When the topic has one sensible answer, say so, give it, and offer to stop here. When it holds several systems that can be designed apart, propose one document for each and an order, then shape the first.
+When the topic has one sensible answer, say so, give it, and offer to stop here. When it holds several systems that can be designed apart, propose one design for each and an order, then shape the first.
 
 ## 2. Go down the levels
 
 Work one level at a time. Start it by listing every decision it has to settle, in the order they depend on each other, and show the user the list. Add to it when an answer raises a new one.
 
-A level is done when every decision on the list is settled, deferred with a reason, or cut from scope, and the user has agreed to the picture you showed. Agreement covers only what you showed. Deferred decisions go under Open in the design document.
+A level is done when every decision on the list is settled, deferred with a reason, or cut from scope, and the user has agreed to the picture you showed. Agreement covers only what you showed. Deferred decisions go under Open in the design.
 
 Name the level in every message, so the user always knows how deep the conversation is. When you close a level, show its picture, including which part owns what, and list the calls you made yourself. When you recommend stopping, name what the next level would have settled and who decides it instead.
 
@@ -71,9 +71,9 @@ Before you call the design solved, walk one real use case through it in slow mot
 - Disagree when the evidence does. Say what breaks, then follow the user's call and record it.
 - Draw one idea per diagram, in Mermaid when the host renders it and in plain text otherwise. Redraw it with one part added instead of drawing everything at once.
 
-## The design document
+## The design
 
-Create it when the first decision is settled and update it at every level, so a new chat can resume from the file alone. Keep it short enough to read in five minutes. Write it in the language of the repository's other documents. State what the design is, and leave the conversation out.
+Start the draft when the first decision is settled and update it at every level. When the user pauses before the design is agreed, offer to save the draft as an issue, so a new chat can resume from it. Keep it short enough to read in five minutes. Write it in the language of the project's other issues. State what the design is, and leave the conversation out.
 
 ```markdown
 # <Topic>
@@ -110,10 +110,14 @@ Offer an ADR through the **domain-modeling** skill for a decision that outlives 
 
 ## 4. Hand off
 
-Reread the document as a worker who never saw the conversation. Every outcome needs a part that delivers it and a way to observe it. Every item under Open is settled, cut, or moved to Left to the builder when a wrong guess is cheap to undo. Fix what you can and bring the rest to the user as decisions.
+Reread the design as a worker who never saw the conversation. Every outcome needs a part that delivers it and a way to observe it. Every item under Open is settled, cut, or moved to Left to the builder when a wrong guess is cheap to undo. Fix what you can and bring the rest to the user as decisions.
 
-Ask the user to agree to the document. On a yes, set its status to agreed and commit it on a branch. Then name the next step and wait:
+Show the user the design and ask one question: do they agree to it, and may you save it as an issue? Name the tracker. Use the one that `docs/agents/issue-tracker.md` names. Without that file, ask where the design should go.
 
-- **Several tasks:** `/orchestrate deliver docs/design/<topic>.md`.
-- **One task:** Agent mode with the document as its input.
-- **Nothing to build yet:** stop. The document is the result.
+On a yes, set its status to agreed and create one issue, or update the issue the design came from. Attach or link what a worker needs and cannot reach, such as screenshots of a prototype in the scratch directory. Leave splitting it into tasks to orchestrate. When the user wants no issue, leave the design in the chat.
+
+Then name the next step and wait:
+
+- **Several tasks:** `/orchestrate deliver <issue>`.
+- **One task:** Agent mode with the issue as its input.
+- **Nothing to build yet:** stop. The design is the result.

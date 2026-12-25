@@ -6,14 +6,14 @@ Three skills cover the whole way from an idea to merged code:
 
 | Skill | Use it when | You get |
 | --- | --- | --- |
-| **Shape** | you have an idea or a problem, and no design yet | a short design document you agreed to |
+| **Shape** | you have an idea or a problem, and no design yet | a short design you agreed to, saved as an issue |
 | **Orchestrate** | you know what you want done, and it takes several tasks | merged pull requests, coordinated from one chat |
 | **Agent Mode** | you have one task | one verified pull request |
 
 ```text
-idea ──> /shape ──> design document ──> /orchestrate ──> merged PRs
-                                             │
-                                             └─ each task runs in Agent Mode
+idea ──> /shape ──> design issue ──> /orchestrate ──> merged PRs
+                                          │
+                                          └─ each task runs in Agent Mode
 ```
 
 You can enter at any point. A bug fix goes straight to Agent Mode. A list of ready issues goes straight to Orchestrate.
@@ -61,7 +61,7 @@ The agent reads your code, shows how things work today and what hurts, and looks
 2. **Modules.** What each part owns, and what happens when it fails.
 3. **Contracts.** The data model and the interfaces.
 
-At each level it lists the decisions, compares options, and recommends one. You decide, and you can stop at any level. It changes no product code. It checks facts in the code or with a quick prototype instead of asking you.
+At each level it lists the decisions, compares options, and recommends one. You decide, and you can stop at any level. It saves the agreed design as one issue in your tracker and writes nothing in the repository unless you ask. It checks facts in the code or with a quick prototype instead of asking you.
 
 | Good topics | Use something else |
 | --- | --- |
@@ -74,7 +74,7 @@ At each level it lists the decisions, compares options, and recommends one. You 
 Use it for work that takes more than one step. Give it a design from Shape, a set of issues, a multi-step plan, or just a description of the problem, and it splits the work into tasks for you:
 
 ```text
-/orchestrate deliver docs/design/images.md
+/orchestrate deliver #42
 /orchestrate take #3 to #12 to main
 /orchestrate search is slow and misses results in long documents. split it into tasks and fix it
 ```
