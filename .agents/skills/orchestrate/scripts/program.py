@@ -13,7 +13,16 @@ COLUMNS = ["id", "title", "deps", "base", "level", "status", "attempts", "fixes"
 FINAL = {"merged"}
 TRUNK = "trunk"
 DEFAULTS = {"fixes": "0", "max_fixes": "1"}
-LEVELS = {"light", "standard", "behavioral", "security"}
+REQUIRED_LANES = {
+    "light": ("gates",),
+    "standard": ("gates", "audit"),
+    "behavioral": ("gates", "live", "audit"),
+    "security": ("gates", "audit", "interrogate"),
+    "security-behavioral": ("gates", "live", "audit", "interrogate"),
+}
+LANES = ("gates", "live", "audit", "interrogate")
+CLEAN = {"PASS", "KEPT"}
+RESULTS = ("PASS", "ISSUES", "KEPT")
 HAS_HEAD = {"verifying", "merging", "merged"}
 TRANSITIONS = {
     "queued": {"building", "parked"},
@@ -23,7 +32,7 @@ TRANSITIONS = {
     "parked": {"queued"},
     "merged": set(),
 }
-EDITABLE = {"branch", "pr", "head", "verdict", "note", "title", "deps", "base", "level", "max_fixes"}
+EDITABLE = {"branch", "pr", "head", "note", "title", "deps", "base", "level", "max_fixes"}
 
 
 class ProgramError(Exception):
@@ -85,8 +94,8 @@ def validate(rows: list[dict[str, str]]) -> None:
         missing = [d for d in parse_deps(row["deps"]) if d not in known]
         if missing:
             raise ProgramError(f"task {row['id']} depends on unknown task(s): {', '.join(missing)}")
-        if row["level"] not in LEVELS:
-            raise ProgramError(f"task {row['id']} level must be one of {', '.join(sorted(LEVELS))}, got {row['level']!r}")
+        if row["level"] not in REQUIRED_LANES:
+            raise ProgramError(f"task {row['id']} level must be one of {', '.join(sorted(REQUIRED_LANES))}, got {row['level']!r}")
         if not row["max_fixes"].isdigit():
             raise ProgramError(f"task {row['id']} max_fixes must be a whole number, got {row['max_fixes']!r}")
         if row["base"] != TRUNK and row["base"] not in parse_deps(row["deps"]):
@@ -122,6 +131,31 @@ def waiting_on(row: dict[str, str], rows: list[dict[str, str]]) -> list[str]:
             continue
         blocked.append(dep)
     return blocked
+
+
+def parse_verdicts(value: str) -> dict[str, tuple[str, str]]:
+    """Read lane=RESULT@sha entries. Anything else counts as no verdict, so the merge gate stays closed."""
+    verdicts = {}
+    for entry in value.split(","):
+        lane, _, rest = entry.partition("=")
+        result, _, sha = rest.partition("@")
+        if lane in LANES and result in RESULTS and sha:
+            verdicts[lane] = (result, sha)
+    return verdicts
+
+
+def unverified(row: dict[str, str]) -> list[str]:
+    verdicts = parse_verdicts(row["verdict"])
+    problems = []
+    for lane in REQUIRED_LANES[row["level"]]:
+        result, sha = verdicts.get(lane, ("", ""))
+        if not result:
+            problems.append(f"{lane} has no verdict")
+        elif result not in CLEAN:
+            problems.append(f"{lane} is {result}")
+        elif sha != row["head"]:
+            problems.append(f"{lane} covers {sha}")
+    return problems
 
 
 def ready(rows: list[dict[str, str]]) -> list[dict[str, str]]:
@@ -220,10 +254,41 @@ def cmd_set(program: Path, task_id: str, status: str | None, fields: list[str]) 
             unmerged = [d for d in parse_deps(row["deps"]) if by_id(rows)[d]["status"] not in FINAL]
             if unmerged:
                 raise ProgramError(f"task {task_id} cannot merge before its dependencies merge: {', '.join(unmerged)}")
+        if status in {"merging", "merged"}:
+            problems = unverified(row)
+            if problems:
+                raise ProgramError(
+                    f"task {task_id} is not verified at head {row['head'] or '(none)'}: {'; '.join(problems)}; "
+                    "run each lane at that head and record it with the verdict command"
+                )
+        if status == "merged" and not row["pr"]:
+            raise ProgramError(f"task {task_id} has no pr; publish it and set pr=<url> first")
         row["status"] = status
     row["updated"] = now()
     save(program, rows)
     return f"{task_id}: {row['status']} (attempts {row['attempts']})"
+
+
+def cmd_verdict(program: Path, task_id: str, lane: str, result: str, sha: str) -> str:
+    rows = load(program)
+    row = by_id(rows).get(task_id)
+    if row is None:
+        raise ProgramError(f"unknown task {task_id}")
+    if row["status"] not in {"verifying", "merging"}:
+        raise ProgramError(f"task {task_id} is {row['status']}; a verdict needs verifying or merging")
+    if sha != row["head"]:
+        raise ProgramError(f"task {task_id} head is {row['head'] or '(none)'}, the verdict covers {sha}; the lane is STALE")
+    verdicts = parse_verdicts(row["verdict"])
+    if result == "KEPT":
+        if lane == "gates":
+            raise ProgramError("gates always rerun at a new head; record PASS or ISSUES")
+        if verdicts.get(lane, ("", ""))[0] not in CLEAN:
+            raise ProgramError(f"task {task_id} has no earlier PASS for {lane} to keep")
+    verdicts[lane] = (result, sha)
+    row["verdict"] = ",".join(f"{name}={r}@{s}" for name, (r, s) in verdicts.items())
+    row["updated"] = now()
+    save(program, rows)
+    return f"{task_id}: {lane} {result}; " + ("; ".join(unverified(row)) or "verified, ready for merging")
 
 
 def cmd_ready(program: Path, limit: int | None) -> str:
@@ -251,7 +316,8 @@ def cmd_show(program: Path) -> str:
     lines = [summary]
     for r in rows:
         fixes = f"fixes {r['fixes']}/{r['max_fixes']}"
-        extra = " ".join(x for x in (fixes, r["pr"], r["head"][:12], r["verdict"], r["note"]) if x)
+        verdicts = ",".join(f"{lane}={res}@{sha[:12]}" for lane, (res, sha) in parse_verdicts(r["verdict"]).items())
+        extra = " ".join(x for x in (fixes, r["pr"], r["head"][:12], verdicts, r["note"]) if x)
         base = "" if r["base"] == TRUNK else f"\ton[{r['base']}]"
         lines.append(f"{r['id']}\t{r['status']}\t{r['level']}\tdeps[{r['deps']}]{base}\t{extra}")
     done = all(r["status"] in FINAL | {"parked"} for r in rows)
@@ -273,6 +339,12 @@ def main(argv: list[str]) -> int:
     p.add_argument("task")
     p.add_argument("--status")
     p.add_argument("fields", nargs="*", help="key=value")
+    p = sub.add_parser("verdict", help="record one lane's result at the task's current head")
+    p.add_argument("program", type=Path)
+    p.add_argument("task")
+    p.add_argument("lane", choices=LANES)
+    p.add_argument("result", choices=RESULTS, help="KEPT carries an earlier PASS to a head that left the lane's input unchanged")
+    p.add_argument("sha", help="the full head SHA the lane verified")
     p = sub.add_parser("ready", help="list queued tasks whose dependencies merged into the trunk")
     p.add_argument("program", type=Path)
     p.add_argument("--limit", type=int, help="concurrent worker limit from the profile")
@@ -286,6 +358,8 @@ def main(argv: list[str]) -> int:
             out = cmd_add(args.program, args.task)
         elif args.command == "set":
             out = cmd_set(args.program, args.task, args.status, args.fields)
+        elif args.command == "verdict":
+            out = cmd_verdict(args.program, args.task, args.lane, args.result, args.sha)
         elif args.command == "ready":
             out = cmd_ready(args.program, args.limit)
         else:
