@@ -1,0 +1,8 @@
+ts	phase	decision	why	evidence	result
+2026-12-31T12:49:21Z	frame	Reviewed upstream pstack aa9d1df (0.15.51) against base 75a9d08	Last review was 0.15.49 at 75a9d08	cursor/plugins git log 75a9d08..HEAD -- pstack	2 commits in scope
+2026-12-31T12:49:21Z	design	Port the eval controls, no-prose, and the statechart trim	User approved all three in chat	user approval in chat	three ports
+2026-12-31T12:49:21Z	port	Kept arena-runners and arena-cross-judge routing in the eval playbook	Models come from the setup profile, not fixed names or vendors	playbooks/eval.md	implemented
+2026-12-31T12:49:21Z	port	no-prose asks before its ablation runs and before it deletes judgment text	Nine or more agent runs cost real usage, and one or two tasks are weak evidence for deletion	no-prose/SKILL.md steps 2 and 4	adapted
+2026-12-31T12:49:21Z	port	Took the trimmed TLA+ text of statechart without Lean 4 or render.md	Local statechart has no Lean support, and local render.md is already shorter	statechart/SKILL.md 9348 to 7839 bytes	implemented
+2026-12-31T12:49:21Z	design	Orchestrate runs gates before live and audit, and proves tests fail on the base	Same controls as the eval playbook, without repeated trials that would raise each task's cost	orchestrate/references/verification.md	implemented
+2026-12-31T12:49:21Z	design	A gates failure before any review raises max_fixes by one	The default budget of one fix would otherwise park a task on its first review finding	program.py cmd_set	implemented
