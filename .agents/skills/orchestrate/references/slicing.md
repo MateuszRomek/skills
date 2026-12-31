@@ -1,6 +1,6 @@
 # Slicing a specification
 
-Read this when the program's input is a specification, a multi-phase plan, or a described problem instead of a list of issues. For a described problem, the outcomes in `program.md` are the specification. The result is the task list for `program.py init`.
+Read this when the program's input is a specification, a multi-phase plan, or a described problem instead of a list of issues. For a described problem, the outcomes in `program.md` are the specification. The result is the task list for `program.py init`. The **epic** skill cuts its tickets by the "Cut the tasks" section alone.
 
 ## Acceptance matrix
 
@@ -15,7 +15,18 @@ The matrix is complete when every in-scope requirement has one task and one obse
 
 ## Cut the tasks
 
-Each task has one coherent behavior, invariant, or structural outcome, explicit dependencies, a bounded write area, a checkable done predicate, and a risk level. Take the smallest task that stays useful and verifiable on its own. Cut by what a reviewer needs to hold in their head, never by file count or line limit.
+Each task has one coherent behavior, invariant, or structural outcome, explicit dependencies, a bounded write area, a checkable done predicate, and a risk level.
+
+Start from one task and split a piece off only when at least one of these holds:
+
+- It delivers a result someone can observe on its own.
+- It ends in a prototype's answer or a user's decision that other work waits for.
+- It can run in parallel with the rest without sharing a write area.
+- Together with the rest it is more than a reviewer can hold in their head.
+
+Cut vertically: each task goes through every layer its result needs. File count and line count never decide a cut.
+
+A mechanical change that touches call sites across the whole codebase, such as renaming a shared type, is cut as **expand–contract** instead. Add the new form beside the old one, migrate the callers in batches that each keep the checks green, then delete the old form.
 
 Classify every relationship:
 

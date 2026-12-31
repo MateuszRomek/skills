@@ -26,6 +26,10 @@ Call `save_issue` with `id: <identifier>` and `assignee: "me"`. Skip it when the
 
 Call `get_issue` with the identifier, then `list_comments`.
 
+## Sub-issues
+
+Set the epic as the ticket's parent issue when you create or update the ticket. List an epic's tickets by filtering issues on that parent.
+
 ## Blocking
 
 `save_issue` with `blockedBy` on the blocked issue. A ticket is unblocked when every blocker is completed or canceled.

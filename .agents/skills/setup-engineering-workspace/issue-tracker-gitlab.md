@@ -38,6 +38,10 @@ Run `glab issue update <number> --assignee @me`. Skip it when the issue is alrea
 
 Run `glab issue view <number> --comments`.
 
+## Sub-issues
+
+Write `Part of #<epic>` at the top of the ticket's description, and list the tickets as `- [ ] #<n>` in the epic's Plan section.
+
 ## Blocking
 
 GitLab's **native blocking link**, the canonical, UI-visible representation. Add it with the `/blocked_by #<n>` quick action, posted as a note (`glab issue note <n> --message "/blocked_by #<blocker>"`). Native blocking links are a Premium/Ultimate feature; on the free tier (or where unavailable) fall back to a `Blocked by: #<n>, #<n>` line at the top of the description. A ticket is unblocked when every blocker is closed.

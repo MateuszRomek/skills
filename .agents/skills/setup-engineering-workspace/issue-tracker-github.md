@@ -37,6 +37,10 @@ Run `gh issue edit <number> --add-assignee @me`. Skip it when the issue is alrea
 
 Run `gh issue view <number> --comments`.
 
+## Sub-issues
+
+Create a ticket under its epic with `gh issue create --parent <epic>`, or attach an existing one with `gh issue edit <number> --parent <epic>`. List them with `gh issue view <epic> --json subIssues`. When `gh issue create --help` lists no `--parent`, ask the user to update `gh`.
+
 ## Blocking
 
 GitHub's **native issue dependencies**, the canonical, UI-visible representation. Add an edge with `gh api --method POST repos/<owner>/<repo>/issues/<n>/dependencies/blocked_by -F issue_id=<blocker-db-id>`, where `<blocker-db-id>` is the blocker's numeric **database id** (`gh api repos/<owner>/<repo>/issues/<n> --jq .id`, _not_ the `#number` or `node_id`). GitHub reports `issue_dependencies_summary.blocked_by` (open blockers only, the live gate). Where dependencies aren't available, fall back to a `Blocked by: #<n>, #<n>` line at the top of the issue body. A ticket is unblocked when every blocker is closed.
