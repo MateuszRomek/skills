@@ -22,7 +22,7 @@ Leave every other path untouched, including the rest of <program dir>.
 
 Steps:
 1. Follow the agent-mode skill and the playbook it matches for this task. Load it through the host's skill mechanism, which finds it whether it is installed in the repository or globally.
-2. Prove the done predicate on the real artifact. For UI work, drive the running app through the app verify skill when one exists and save screenshots of each changed screen to <program dir>/screenshots/<task id>/ with descriptive file names.
+2. Prove the done predicate on the real artifact. For UI work, drive the running app through the app verify skill when one exists and save a before and after capture of each changed screen to <program dir>/screenshots/<task id>/, named before-<screen> and after-<screen>. Take the before capture on the base commit, ahead of your first edit. Record a short video when the change is a flow or motion.
 3. Read your full diff once for correctness and security: error paths, input validation at boundaries, authorization on new paths, secrets, injection, personal data. Fix what you can show. Leave review skills to the verification lanes.
 4. Run the no-comments skill on the diff.
 5. When the diff changes a feature the app verify skill <name, or none> maps, update that feature's file in its features/ map. When it changes code a formal check covers, run that check, and for an intended change update the verification as its skill says.
@@ -69,7 +69,7 @@ PR base: <the trunk orch/<slug>/trunk, or main when program.md says trunk: main>
 
 Steps:
 1. Confirm `git rev-parse HEAD` in the worktree equals the verified head. If it differs, stop and report STALE.
-2. Push the branch and open its PR, or update the PR it already has, through the prepare-pull-request skill. The program authorizes this PR. Paste the lane evidence and screenshot paths into its Verification section.
+2. Push the branch and open its PR, or update the PR it already has, through the prepare-pull-request skill. The program authorizes this PR. Attach the before and after captures from <program dir>/screenshots/<task id>/, and turn the lane evidence into its Verified section.
 3. Get the PR's checks green per merge-when-ci-passes steps 1 to 3, without changing code. Stop before its merge step. The coordinator merges.
 4. When a check fails, do not repair it. Report ISSUES with the failing check's name and log excerpt, so the coordinator runs a fix round.
 

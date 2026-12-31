@@ -11,7 +11,7 @@ The Principles section below grounds every trigger. Read [`../../agent-mode/HOST
 
 Remaining triggers:
 
-- Your first message on a task → tell the user, in your own words, their goal, the problem they are solving, and, if the task ships a change, the smallest change you expect to meet it. Don't wait for confirmation. If the evidence rules out the change the user asked for, show it and stop. Restate the user's goal in each subagent brief, and open each PR's `## Why` with it. Open each final report with it too, your final reply included, except after a fully specified one-line edit.
+- Your first message on a task → tell the user, in your own words, their goal, the problem they are solving, and, if the task ships a change, the smallest change you expect to meet it. Don't wait for confirmation. If the evidence rules out the change the user asked for, show it and stop. Restate the user's goal in each subagent brief, and open each PR body with it. Open each final report with it too, your final reply included, except after a fully specified one-line edit.
 - Nontrivial change, architecture decision, or "are we sure?" → the **how** skill.
 - Starting work on a tracker issue, yourself or through a worker → claim it before the first edit. Assign it to the user per the "claim an issue" section of `docs/agents/issue-tracker.md`. Without that section, use the tracker's CLI or connector: `gh issue edit <n> --add-assignee @me`, `glab issue update <n> --assignee @me`, or the Linear connector's `save_issue` with assignee `me`. An issue already assigned to the user needs nothing. When the tracker is unknown, no CLI or connector can assign it, the call fails, or someone else owns the issue, ask the user and keep working while you wait.
 - Issues, a completed specification, a multi-PR plan, or a described problem the user wants split into tasks and delivered, or a running program to resume or check on → the **orchestrate** skill.
@@ -82,9 +82,9 @@ Read the leaf skill in full for any principle you apply. Each entry names when i
 
 **Commit freely, publish once.** A commit on a branch other than the default branch stays local and can be undone, so make one per verified unit without asking. When the task starts on the default branch, create a branch first. Stage only the files you changed. A push is publication. Each push to a pull request reruns CI and notifies reviewers, so publish a task once, when all of it is done:
 
-1. The done predicate holds on the real artifact, and you have the evidence (command output, screenshots, numbers).
+1. The done predicate holds on the real artifact, and you have the evidence (command output, screenshots, numbers). For a change someone can see, that is a before and an after capture.
 2. The repository's fast checks for the touched paths (lint, type check, unit tests) pass locally. Do not reproduce the CI pipeline. Slow suites stay in CI.
-3. Self-review is done: you read the full diff once for correctness and security (error paths, input validation at boundaries, authorization on new paths, secrets, injection, personal data), fixed what you could show, and ran the **no-comments** skill.
+3. Self-review is done: you read the full diff once for correctness and security (error paths, input validation at boundaries, authorization on new paths, secrets, injection, personal data), for a broken developer setup (environment variables, ports, secret sources, new manual steps), and for a feature that leaks past its flag, fixed what you could show, and ran the **no-comments** skill.
 4. Every fix is committed, and steps 1 and 2 still hold at the final head.
 
 Then push the branch once and open the pull request through **prepare-pull-request**. Batch any later fix into a single push after you verify it again. Investigation, forensics, and prototype playbooks deliver a reply, not a pull request. A subagent commits on its own branch and publishes only when its brief says so. The user's "keep it local" or "don't open a PR" overrides this rule.

@@ -5,70 +5,90 @@ description: Prepare, open, or update a GitHub pull request for review. Use when
 
 # Prepare Pull Request
 
-Treat the pull request as a briefing a reviewer can read in under a minute. Explain why the change exists, what it changes, what it can affect, and how you proved it works. Keep detailed logs in linked artifacts.
+Show the change, then say the little the pictures cannot. A reviewer should know what was wrong and what is different now from the title, the first paragraph, and the captures, before opening a file.
 
 ## 1. Establish the handoff
 
 1. Proceed when the user asks to prepare, open, publish, or update a pull request, or when the agent-mode skill's **Commit freely, publish once** rule or an orchestrate brief calls for one. Either authorizes the Git delivery needed for the pull request, but not merging it. Open it only on a head whose checks pass locally, so the first CI run is the only one.
-2. Inspect the branch, complete diff, commits, and validation results. Derive every statement in the pull request body from those facts.
+2. Inspect the branch, complete diff, commits, and validation results. Derive every statement in the pull request from those facts.
 3. Identify the ticket being delivered from the user's request, branch context, commits, or tracker. If the ticket is ambiguous, fetch the plausible ticket before writing the body; ask the user only when the ambiguity remains material.
 
 Complete this step when the change, its validation, and its ticket relationship are known well enough to write a factual review handoff.
 
-## 2. Write the pull request body
+## 2. Capture the evidence
 
-Use these sections in order. Drop Tradeoffs when no real choice needs explanation.
+Pick the evidence by what the change does:
+
+| The change | Evidence |
+| --- | --- |
+| Alters how a screen looks | Before and after screenshots, same screen, size, theme, and data |
+| Alters a flow, gesture, or animation, or adds a whole feature | One video of the flow, 30 seconds or less, plus a screenshot of the end state |
+| Alters CLI, API, or log output | Before and after output as text in a code block |
+| Fixes a bug nobody sees on screen | The test or command that failed, and the same one passing |
+| Improves speed or size | One before and after number with its unit |
+| Is internal only | None. The Scope sketch carries it |
+
+Reuse captures the task already made. For a missing Before, run the merge base in a scratch worktree. Drop Before when nothing existed before. Capture the running app, never a mockup, and say so in the body when you could not capture a visible change.
+
+Uploading publishes a capture to everyone who can read the repository. Look at each file first, and retake any that shows a secret, a customer's data, or another private window.
+
+Complete this step when every visible change has a capture or a stated reason for its absence.
+
+## 3. Write the pull request
+
+**Title.** State the result for the person affected, within the repository's commit convention: `fix(editor): pasted images survive a restart`, not `fix(editor): update image persistence logic`.
+
+**Body.** Use this order, and drop each part marked optional when it adds nothing:
 
 ```md
-## Why
+<Two or three sentences in plain words. What the user ran into or lacked, then what happens now. No file, function, or class names.>
 
-<State the intent and approach in one or two short paragraphs.>
+| Before | After |
+| --- | --- |
+| ![Editor with an empty image frame after a restart](./before.png) | ![The same document with its image after a restart](./after.png) |
 
 ## Scope
 
-<The smallest sketch that shows the change: a diff-sketch, call tree, file tree, or Mermaid diagram. Use bullets of symbols and paths when no shape matters.>
-
-- <State an important exclusion when the boundary matters.>
+<Optional. The smallest sketch that shows the change, or up to four bullets. Name an exclusion when the boundary matters.>
 
 ## Tradeoffs
 
-<Name only a rejected alternative that a reviewer would otherwise ask about.>
+<Optional. A rejected alternative that a reviewer would otherwise ask about.>
 
-## Blast radius
+## Risk
 
-**Door:** <one-way or two-way>
+<One or two sentences: what this can break, and whether a revert undoes it.>
 
-<In one to three sentences, name what the change touches and why it is safe or risky.>
+## Verified
 
-## Verification
-
-- **Before:** <the failing test, wrong output, or screenshot on the base branch>
-  **After:** <the same check passing on this branch>
-- <Name any other check that ran and its observed result.>
-
-## References
+- <What you ran or did, and what you saw.>
+- <Not tested: what, and why.>
 
 Closes #<issue-number>
 ```
 
-- Keep the body near 40 lines or fewer. The squash commit may reuse it.
-- Keep Why, Scope, Blast radius, Verification, and References. Include Tradeoffs only for a real decision.
-- Pick the Scope sketch per [`references/scope-sketches.md`](references/scope-sketches.md). Show only the calls, files, components, or states a reviewer needs. Do not write a file-by-file account.
-- Mark the change a **one-way door** when it is hard to walk back: a data migration, a deletion, a published API or schema, a destructive operation. Everything a revert fully undoes is a **two-way door**.
-- Prefer Before/After evidence a reviewer can see. A screenshot beats execution output for a visual change. Execution output, such as the exact test that failed and now passes, beats a description. For a performance change, report the primary before and after value with its unit. Drop Before when no prior behavior existed.
-- Report checks that actually ran and their outcomes. Include a command, route, or user action when it helps a reviewer reproduce the result.
-- Link detailed measurements, screenshots, or decision logs. Do not paste full SHAs, agent transcripts, lane summaries, large metric tables, or generic verdicts.
-- For a GitHub issue in the same repository, put `Closes #<issue-number>` in **References** exactly. This is the closing keyword that makes GitHub close the issue after the pull request is merged into its target branch; a bare `#<issue-number>` is not enough.
-- For a ticket outside GitHub or in another repository, include its canonical reference in **References**. Do not claim it will close automatically.
-- If no ticket applies, retain **References** and write `No ticket.` Do not invent an issue reference.
+- Keep the text under about 200 words, without the sketch, code blocks, and captures. Cut any sentence that repeats a capture or the diff.
+- Put a video on its own line under the first paragraph, because GitHub shows a player only there.
+- Pick the Scope sketch per [`references/scope-sketches.md`](references/scope-sketches.md). A small change whose captures explain it needs no Scope.
+- Say in Risk when a revert does not undo the change: a data migration, a deletion, a published API or schema.
+- Say in Risk what a developer must do after pulling the change, such as set a new environment variable or run a script.
+- List only checks that ran. Link logs, measurements, and decision records instead of pasting them.
+- `Closes #<n>` closes an issue in the same repository on merge. For a ticket elsewhere, link it instead. With no ticket, leave the line out.
 
-Complete this step when every retained section is factual and the reference either has a valid closing keyword or explicitly states that no ticket applies.
+Complete this step when someone who has not seen the code could say what changed after reading only the title, the first paragraph, and the captures.
 
-## 3. Publish for review
+## 4. Publish for review
 
 1. Create a new pull request as a non-draft by default. Use `--draft` only when the user directly requests a draft pull request.
-2. If an existing pull request on the branch is a draft and the user did not directly request it remain a draft, update its body and mark it ready for review.
-3. Set the requested base branch; otherwise use the repository's normal default branch. Preserve the branch and complete diff unless the user directs a narrower scope.
-4. After publishing, read the pull request and verify its target branch, body, URL, and review state. The normal completion state is open and non-draft (`isDraft: false`).
+2. Attach captures with GitHub CLI. Reference each file in the body by its relative path, and pass the same path to `--attach`, which uploads the file and rewrites the reference:
 
-Complete this step only when GitHub shows the pull request with the required body and state. Report its URL, state, verification, and linked ticket.
+   ```bash
+   gh pr create --title "<title>" --body-file body.md --attach ./before.png --attach ./after.png
+   ```
+
+   `gh pr edit` and `gh pr comment` take the same flag. When `gh pr create --help` lists no `--attach`, tell the user to update `gh` and name the missing captures in your reply. Never commit captures to the repository to host them.
+3. If an existing pull request on the branch is a draft and the user did not directly request it remain a draft, update its body and mark it ready for review.
+4. Set the requested base branch; otherwise use the repository's normal default branch. Preserve the branch and complete diff unless the user directs a narrower scope.
+5. After publishing, read the pull request back. Verify its target branch, that it is open and not a draft, and that no local path is left in the body.
+
+Complete this step only when GitHub shows the pull request with the required body, captures, and state. Report its URL, state, verification, and linked ticket.

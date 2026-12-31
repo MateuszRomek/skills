@@ -24,7 +24,7 @@ The derived skills have been combined with Agent mode and adapted to the reposit
 - Source: https://github.com/cursor/plugins/tree/main/cursor-team-kit
 - License: MIT. See [`LICENSES/cursor-team-kit-MIT.txt`](LICENSES/cursor-team-kit-MIT.txt).
 
-`thermo-nuclear-code-quality-review` is ported from upstream commit `5866df5`. It names its review scope and reports findings without editing code unless the user asks.
+`thermo-nuclear-code-quality-review` is ported from upstream commit `5866df5`. It names its review scope and reports findings without editing code unless the user asks. The developer-setup and feature-gate checks in `orchestrate` are adapted from the `thermo-nuclear-review` skill in Cursor's [`thermos`](https://github.com/cursor/plugins/tree/main/thermos) plugin.
 
 ## marketingskills
 
