@@ -22,7 +22,7 @@ First, read recent commits, reverts, review comments, agent instruction files, a
 
 ## Fix and prove
 
-Then fix the most frequent classes now, one verified unit each. Prove each new check fails on a real past mistake. Run the same command locally and in CI. Exceptions go on the offending line with a reason, an expiry date, and a human's approval. Commit only when the user asks.
+Then fix the most frequent classes now, one verified unit each. Prove each new check fails on a real past mistake. Run the same command locally and in CI. Exceptions go on the offending line with a reason, an expiry date, and a human's approval. Commit per **Commit freely, publish once** in the **agent-mode** skill. When an **orchestrate** brief names the classes, fix only those and skip the search.
 
 ## Keep the rule table
 

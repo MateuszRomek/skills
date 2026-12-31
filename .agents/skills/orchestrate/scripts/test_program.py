@@ -25,6 +25,9 @@ class ProgramTest(unittest.TestCase):
         result = run("init", self.program, *tasks)
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def verdict(self, task: str, lane: str, result: str, head: str = "") -> subprocess.CompletedProcess[str]:
+        return run("verdict", self.program, task, lane, result, head or f"sha-{task}")
+
     def move(self, task: str, status: str, *fields: str) -> subprocess.CompletedProcess[str]:
         return run("set", self.program, task, "--status", status, *fields)
 
@@ -34,8 +37,7 @@ class ProgramTest(unittest.TestCase):
         self.assertIn("start: 3", out)
         self.assertIn("start: 5", out)
         self.assertNotIn(": 7", out)
-        for status in ("building", "verifying", "merging", "merged"):
-            self.assertEqual(self.move("3", status).returncode, 0)
+        self.advance("3", "building", "verifying", "merging", "merged")
         self.assertIn("start: 7", run("ready", self.program).stdout)
 
     def test_limit_counts_building_tasks(self) -> None:
@@ -79,15 +81,19 @@ class ProgramTest(unittest.TestCase):
 
     def test_show_reports_settled_when_every_task_is_merged_or_parked(self) -> None:
         self.init("1|A", "2|B")
-        for status in ("building", "verifying", "merging", "merged"):
-            self.move("1", status)
+        self.advance("1", "building", "verifying", "merging", "merged")
         self.assertIn("program: open", run("show", self.program).stdout)
         self.move("2", "parked", "note=needs product call")
         self.assertIn("program: settled", run("show", self.program).stdout)
 
     def advance(self, task: str, *statuses: str) -> None:
+        """Walk a standard task through its statuses, passing the lanes on the way to merging."""
         for status in statuses:
-            result = self.move(task, status)
+            if status == "merging":
+                for lane in ("gates", "audit"):
+                    self.assertEqual(self.verdict(task, lane, "PASS").returncode, 0)
+            fields = {"verifying": [f"head=sha-{task}"], "merged": [f"pr=https://example.test/pr/{task}"]}.get(status, [])
+            result = self.move(task, status, *fields)
             self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_stack_on_a_dependency_that_has_a_pr(self) -> None:
@@ -185,6 +191,96 @@ class ProgramTest(unittest.TestCase):
         self.assertIn("start: refactor", run("ready", self.program).stdout)
         self.advance("refactor", "building", "verifying", "merging", "merged")
         self.assertIn("program: settled", run("show", self.program).stdout)
+
+    def verifying(self, level: str) -> None:
+        self.init("1|A")
+        self.move("1", "building", f"level={level}")
+        self.move("1", "verifying", "head=old")
+
+    def assert_blocked(self, status: str, *reasons: str) -> None:
+        result = self.move("1", status, "pr=https://example.test/pr/1")
+        self.assertEqual(result.returncode, 1, result.stdout)
+        for reason in reasons:
+            self.assertIn(reason, result.stderr)
+
+    def test_each_level_merges_only_after_its_own_lanes_pass(self) -> None:
+        lanes = {
+            "light": ["gates"],
+            "standard": ["gates", "audit"],
+            "behavioral": ["gates", "live", "audit"],
+            "security": ["gates", "audit", "interrogate"],
+            "security-behavioral": ["gates", "live", "audit", "interrogate"],
+        }
+        for level, required in lanes.items():
+            with self.subTest(level=level):
+                self.program = str(Path(self.tmp.name) / level)
+                self.verifying(level)
+                for lane in required:
+                    self.assert_blocked("merging", f"{lane} has no verdict")
+                    self.assertEqual(self.verdict("1", lane, "PASS", "old").returncode, 0)
+                self.assertEqual(self.move("1", "merging").returncode, 0)
+
+    def test_a_lane_with_issues_blocks_the_merge(self) -> None:
+        self.verifying("standard")
+        self.verdict("1", "gates", "PASS", "old")
+        self.verdict("1", "audit", "ISSUES", "old")
+        self.assert_blocked("merging", "audit is ISSUES")
+
+    def test_a_new_head_needs_every_lane_rerun_or_kept(self) -> None:
+        self.verifying("behavioral")
+        for lane in ("gates", "live", "audit"):
+            self.verdict("1", lane, "PASS", "old")
+        run("set", self.program, "1", "head=new")
+        self.assert_blocked("merging", "gates covers old", "live covers old", "audit covers old")
+        self.verdict("1", "gates", "PASS", "new")
+        self.verdict("1", "audit", "PASS", "new")
+        self.assert_blocked("merging", "live covers old")
+        self.assertEqual(self.verdict("1", "live", "KEPT", "new").returncode, 0)
+        self.assertEqual(self.move("1", "merging").returncode, 0)
+
+    def test_only_a_pass_can_be_kept_and_gates_always_rerun(self) -> None:
+        self.verifying("behavioral")
+        self.assertIn("no earlier PASS", self.verdict("1", "live", "KEPT", "old").stderr)
+        self.verdict("1", "live", "ISSUES", "old")
+        self.assertIn("no earlier PASS", self.verdict("1", "live", "KEPT", "old").stderr)
+        self.verdict("1", "gates", "PASS", "old")
+        self.assertIn("gates always rerun", self.verdict("1", "gates", "KEPT", "old").stderr)
+
+    def test_a_verdict_must_cover_the_recorded_head(self) -> None:
+        self.verifying("light")
+        result = self.verdict("1", "gates", "PASS", "other")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("head is old", result.stderr)
+
+    def test_a_verdict_needs_a_task_under_verification(self) -> None:
+        self.init("1|A")
+        self.move("1", "building", "head=old")
+        self.assertIn("is building", self.verdict("1", "gates", "PASS", "old").stderr)
+
+    def test_a_head_moved_while_merging_is_verified_again(self) -> None:
+        self.verifying("light")
+        self.verdict("1", "gates", "PASS", "old")
+        self.move("1", "merging")
+        run("set", self.program, "1", "head=rebased")
+        self.assert_blocked("merged", "gates covers old")
+        self.assertEqual(self.verdict("1", "gates", "PASS", "rebased").returncode, 0)
+        self.assertEqual(self.move("1", "merged", "pr=https://example.test/pr/1").returncode, 0)
+
+    def test_merged_needs_a_pr(self) -> None:
+        self.init("1|A")
+        self.advance("1", "building", "verifying", "merging")
+        result = self.move("1", "merged")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("has no pr", result.stderr)
+
+    def test_a_verdict_written_as_free_text_does_not_count(self) -> None:
+        self.verifying("light")
+        self.assertIn("must be key=value", run("set", self.program, "1", "verdict=gates PASS").stderr)
+        path = Path(self.program) / "tasks.tsv"
+        header, row = (line.split("\t") for line in path.read_text().splitlines())
+        row[header.index("verdict")] = "gates PASS"
+        path.write_text("\t".join(header) + "\n" + "\t".join(row) + "\n")
+        self.assert_blocked("merging", "gates has no verdict")
 
     def test_unknown_field_is_rejected(self) -> None:
         self.init("1|A")

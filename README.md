@@ -84,6 +84,8 @@ Orchestrate becomes the coordinator. It never writes code itself:
 - it splits the work into tasks, orders them by what depends on what, and shows you the plan before starting
 - it sends each task to a worker in its own git worktree
 - it verifies each task's local commit independently, publishes its PR once, and merges in dependency order
+- it refuses to merge a task until every required check passed on its exact commit
+- it turns mistakes the workers repeated into automatic checks before the program lands
 - it lands the whole program on main through a single final PR
 - it keeps its memory in files, so you can close the chat and resume later
 

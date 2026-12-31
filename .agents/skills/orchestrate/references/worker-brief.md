@@ -23,7 +23,7 @@ Leave every other path untouched, including the rest of <program dir>.
 Steps:
 1. Follow the agent-mode skill and the playbook it matches for this task. Load it through the host's skill mechanism, which finds it whether it is installed in the repository or globally.
 2. Prove the done predicate on the real artifact. For UI work, drive the running app through the app verify skill when one exists and save a before and after capture of each changed screen to <program dir>/screenshots/<task id>/, named before-<screen> and after-<screen>. Take the before capture on the base commit, ahead of your first edit. Record a short video when the change is a flow or motion.
-3. Read your full diff once for correctness and security: error paths, input validation at boundaries, authorization on new paths, secrets, injection, personal data. Fix what you can show. Leave review skills to the verification lanes.
+3. Read your full diff once for correctness and security: error paths, input validation at boundaries, authorization on new paths, secrets, injection, personal data. Fix what you can show. Leave review skills to the verification lanes. Then judge each test you added by the principle-test-behavior-not-implementation skill, and rewrite or delete the ones that fail it, including tests for bugs that existed only while you worked.
 4. Run the no-comments skill on the diff.
 5. When the diff changes a feature the app verify skill <name, or none> maps, update that feature's file in its features/ map. When it changes code a formal check covers, run that check, and for an intended change update the verification as its skill says.
 6. Run the repository's fast checks for the touched paths (lint, type check, unit tests) and fix what fails. Do not reproduce the CI pipeline. Slow suites such as end-to-end and multi-platform builds stay in CI.
@@ -51,7 +51,7 @@ Findings to fix: <each blocking finding, with its lane, file:line, and how it re
 Fix these findings and nothing else. Scope growth goes under Out of scope in your report.
 
 Steps:
-1. For each finding, write a test that fails on the current head, then make it pass. When a finding is not testable, record the manual check that proves the fix.
+1. For each finding, make an existing test cover it, or write one, so that it fails on the current head. Then make it pass. When a finding is not testable, record the manual check that proves the fix.
 2. Run the repository's checks for the touched paths.
 3. Run the no-comments skill only when the fix added comments.
 4. Commit on your branch and leave the worktree clean. Do not push. The coordinator publishes after the fix is verified.
