@@ -16,7 +16,7 @@ The derived skills have been modified for host portability, bounded local model 
 - Source: https://github.com/mattpocock/skills
 - License: MIT. See [`LICENSES/mattpocock-skills-MIT.txt`](LICENSES/mattpocock-skills-MIT.txt).
 
-The derived skills have been combined with Agent mode and adapted to the repository's tracker, domain documentation, implementation, and delivery workflows. `spec-standards-review` derives from upstream `code-review`, renamed so it does not collide with Claude Code's built-in `/code-review`.
+The derived skills have been combined with Agent mode and adapted to the repository's tracker, domain documentation, implementation, and delivery workflows. `spec-standards-review` derives from upstream `code-review`, renamed so it does not collide with Claude Code's built-in `/code-review`. `epic` replaces the ported `to-spec` and `to-tickets`. The vertical and expand–contract cuts in `orchestrate/references/slicing.md` derive from `to-tickets`.
 
 ## cursor-team-kit
 

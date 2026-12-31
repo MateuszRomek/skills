@@ -6,7 +6,7 @@ Fill every placeholder and send the result as the worker's whole task. The worke
 Read <agent-mode-dir>/worker.md before anything else.
 Goal of the program: <the user's goal, restated>
 Your task: <task id> <title>
-Source: <issue URL or spec section, with its full text pasted below>
+Source: <issue URL or spec section, with its full text pasted below, and the parent epic's text when the issue has one>
 Done predicate: <the checkable evidence, such as a command and its expected output or a screen state>
 Delegation: reserved credits <n or unlimited>. Delegate through the agent-mode skill when your work calls for it.
 

@@ -1,6 +1,6 @@
 ---
 name: shape
-description: "Design a software feature or system with the user in conversation, level by level from the whole system down to its contracts, and record the agreed design as one issue in the project's tracker. Use for /shape, 'let's think through the architecture', 'how should we design this system', or a topic whose design is still open. For the types of one settled piece use architect. To deliver a finished design use orchestrate."
+description: "Design a software feature or system with the user in conversation, level by level from the whole system down to its contracts, and record the agreed design as one issue in the project's tracker. Use for /shape, 'let's think through the architecture', 'how should we design this system', or a topic whose design is still open. For the types of one settled piece use architect. To split a finished design into tickets use epic. To deliver it use orchestrate."
 ---
 
 # Shape
@@ -143,10 +143,11 @@ Then check the design yourself. Every outcome needs a part that delivers it and 
 
 Show the user the design with the calls you made yourself, and ask one question: do they agree to it, and may you save it as an issue? Name the tracker. Use the one that `docs/agents/issue-tracker.md` names. Without that file, ask where the design should go.
 
-On a yes, set its status to agreed and create one issue, or update the issue the design came from. Attach or link what a worker needs and cannot reach, such as screenshots of a prototype in the scratch directory. Leave splitting it into tasks to orchestrate. When the user wants no issue, leave the design in the chat.
+On a yes, set its status to agreed and create one issue, or update the issue the design came from. Attach or link what a worker needs and cannot reach, such as screenshots of a prototype in the scratch directory. Leave splitting it into tasks to the next step. When the user wants no issue, leave the design in the chat.
 
 Then name the next step and wait:
 
-- **Several tasks:** `/orchestrate deliver <issue>`.
+- **Several tasks, delivered in one go:** `/orchestrate deliver <issue>`.
+- **Several tasks the user wants as tickets**, or work that waits for a prototype or their decision: `/epic <issue>`.
 - **One task:** Agent mode with the issue as its input.
 - **Nothing to build yet:** stop. The design is the result.
