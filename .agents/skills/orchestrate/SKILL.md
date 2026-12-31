@@ -31,11 +31,11 @@ building, verifying, merging -> back to an earlier state for a fix round
 any open state -> parked -> queued once the user unblocks it
 ```
 
-`building` refuses a task whose dependencies have not merged, except the one it stacks on. `merging` refuses a task until every dependency has merged, so stacks merge bottom-up.
+`building` refuses a task whose dependencies have not merged, except the one it stacks on. `merging` refuses a task until every dependency has merged, so stacks merge bottom-up. `merging` and `merged` also refuse a task until every lane its level requires has a clean verdict at the task's current `head`, and `merged` needs its `pr`. When `program.py` refuses, run the lane it names. A lane that did not run has no verdict to record.
 
 ## Authority
 
-Invoking this skill with a delivery goal ("merged on main") is the user's explicit request for every PR and merge inside the program's task list. `program.md` records the merge policy the user chose: `merge` (default) or `stop-at-verified`. Under `stop-at-verified` you still merge task PRs into the trunk, and you stop before the landing PR's merge and hand it to the user. With `trunk: main`, `stop-at-verified` stops at every task's merge instead. The request covers nothing outside the task list.
+Invoking this skill with a delivery goal ("merged on main") is the user's explicit request for every PR and merge inside the program's task list. `program.md` records the merge policy the user chose: `merge` (default) or `stop-at-verified`. Under `stop-at-verified` you still merge task PRs into the trunk, and you stop before the landing PR's merge and hand it to the user. With `trunk: main`, `stop-at-verified` stops at every task's merge instead. The request covers nothing outside the task list, which includes the close tasks step 6 adds.
 
 Stop and ask only at a **gate**: a schema migration, a public contract change, authentication or permissions, a product call the specification does not settle, an irreversible action, a task parked after two failed attempts, or a task parked with its fix budget spent. `program.md` lists any extra gates the user named. Rebases, retries, flaky CI, review fixes, and "should I continue" are yours to settle (the **never-block-on-the-human** principle).
 
@@ -75,8 +75,10 @@ Each wake (a worker report, a lane verdict, a user message) runs the same reconc
 
 **On lane verdicts.** Wait for every lane you started. A gates `PASS` starts the task's other lanes. A verdict covers one head SHA.
 
-- Every lane the level requires `PASS` at the same head: record each verdict in `verdict`, then move to `merging`.
-- Any `ISSUES`: triage per `references/verification.md` first. Non-blocking findings go to `findings.md`. With blocking findings left, move to `building` and start a fresh worker with the fix-round brief from `references/worker-brief.md`, then verify the fix with the fix-round lanes. When `program.py` refuses the move because the fix budget is spent, park the task instead.
+Record each verdict with `program.py verdict <program-dir> <task> <lane> <PASS|ISSUES|KEPT> <head SHA>`, after triage.
+
+- Every lane the level requires is clean at the same head: move to `merging`.
+- Any `ISSUES`: triage per `references/verification.md` first. Non-blocking findings go to `findings.md`. Each blocking finding gets its own decision row naming the mistake, the lane, and `file:line`, because step 6 looks for repeats. With blocking findings left, move to `building` and start a fresh worker with the fix-round brief from `references/worker-brief.md`, then verify the fix with the fix-round lanes. When `program.py` refuses the move because the fix budget is spent, park the task instead.
 - `STALE`: the head moved. Reconcile the task with its live branch, then rerun the lanes at the new head.
 
 **Publish and merge one task at a time** into the trunk. Merges are the one serialized step. A task's branch stays local until here, so its PR is pushed once and CI runs on code that already passed every lane.
@@ -105,7 +107,12 @@ Run the **thermo-nuclear-code-quality-review** skill once per program, as one `v
 - **Blocking** findings become one task. Run `program.py add <program-dir> 'refactor|Close review refactor|<every merged task id>'`, paste the findings into its brief as its source, give it a done predicate of "every listed finding resolved and the trunk's checks green", and run it through step 4 like any task. Its audit lane checks the findings. Thermo-nuclear does not run again.
 - **Everything else** goes to `findings.md` as refactoring candidates.
 
-The step is complete when the refactor task is merged or parked, or the review found nothing blocking.
+Then look for mistakes the workers repeated. Collect the blocking findings, CI failures, and user corrections from `decisions.tsv` and `program.md`, plus the close review's blocking findings, and group them into classes. A class counts when it happened in two tasks, or once when the user had already corrected it. Record the classes, or `none`, under `Close review`.
+
+- **With a class**, run `program.py add <program-dir> 'correct|Prevent repeated mistakes|<refactor, or every merged task id when there is no refactor task>'`. Its source is the list of classes with their evidence. Its done predicate is "each class has a check that fails on its recorded mistake, passes on the trunk, and runs with the repository's existing checks". The brief tells the worker to run the **correct** skill on those classes only, using types, a lint, or a test. A class that needs an architecture change or a new dependency goes to `findings.md`.
+- **Without one**, add no task.
+
+The step is complete when each task it added is merged or parked, and `Close review` records both results.
 
 ## 7. Land the trunk
 

@@ -30,5 +30,5 @@ An edge belongs in the graph only when it is a real implementation dependency, n
 - A task that introduces or changes a boundary, data model, public contract, or module ownership gets the **architect** skill in its worker brief.
 - Two or more viable designs that no prototype has settled go through the **arena** skill before the task starts.
 - Contested architecture goes through the **interrogate** skill before dispatch.
-- A security-sensitive task (authentication, authorization, credentials, cryptography, personal data, destructive migrations, external input, permission boundaries) gets an abuse case and a negative test in its done predicate, and the `security` verification level.
+- A security-sensitive task (authentication, authorization, credentials, cryptography, personal data, destructive migrations, external input, permission boundaries) gets an abuse case and a negative test in its done predicate, and the `security` verification level, or `security-behavioral` when a user can observe the change.
 - A product or architecture decision the specification leaves open goes back to the user before its task starts.

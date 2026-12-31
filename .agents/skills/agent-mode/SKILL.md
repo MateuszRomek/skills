@@ -84,7 +84,7 @@ Read the leaf skill in full for any principle you apply. Each entry names when i
 
 1. The done predicate holds on the real artifact, and you have the evidence (command output, screenshots, numbers). For a change someone can see, that is a before and an after capture.
 2. The repository's fast checks for the touched paths (lint, type check, unit tests) pass locally. Do not reproduce the CI pipeline. Slow suites stay in CI.
-3. Self-review is done: you read the full diff once for correctness and security (error paths, input validation at boundaries, authorization on new paths, secrets, injection, personal data), for a broken developer setup (environment variables, ports, secret sources, new manual steps), and for a feature that leaks past its flag, fixed what you could show, and ran the **no-comments** skill.
+3. Self-review is done: you read the full diff once for correctness and security (error paths, input validation at boundaries, authorization on new paths, secrets, injection, personal data), for a broken developer setup (environment variables, ports, secret sources, new manual steps), and for a feature that leaks past its flag, fixed what you could show, rewrote or deleted each test you added that fails **principle-test-behavior-not-implementation**, and ran the **no-comments** skill.
 4. Every fix is committed, and steps 1 and 2 still hold at the final head.
 
 Then push the branch once and open the pull request through **prepare-pull-request**. Batch any later fix into a single push after you verify it again. Investigation, forensics, and prototype playbooks deliver a reply, not a pull request. A subagent commits on its own branch and publishes only when its brief says so. The user's "keep it local" or "don't open a PR" overrides this rule.
