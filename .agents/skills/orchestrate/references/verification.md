@@ -30,7 +30,9 @@ Assign each task a level when you build the graph with `program.py set <program-
 | live | `verify-live` | The done predicate holds on the running app, through the app verify skill when one exists. |
 | audit | `verify-audit` | The diff meets its source and the repository's standards, has no correctness defect, and for a `security` task no security defect. It also judges every formal-check failure the gates lane reports. |
 
-Start a task's lanes in parallel. Each lane counts against the worker limit.
+Run gates first. When it passes, start the task's other lanes in parallel, so red tests never pay for a review. When gates fails only on a formal check, start audit anyway, because audit decides whether that failure is a code bug or model drift. Each lane counts against the worker limit.
+
+A task that changes a skill, prompt, or agent instruction has no running app to drive. Its live lane follows the agent-mode skill's [Eval playbook](../../agent-mode/playbooks/eval.md), scaled to the change.
 
 **One review layer.** The audit lane is the program's code review. It covers these axes:
 
@@ -45,11 +47,12 @@ Start a task's lanes in parallel. Each lane counts against the worker limit.
 
 **Triage before fixing.** Read every lane's `Blocking` list yourself. A finding stays blocking only when it meets **What blocks** below. Move every other finding to `findings.md`. A round left with no blocking finding is a pass.
 
-**Fix rounds.** A fix worker gets only the blocking findings. Each task has a fix budget, `max_fixes` in `program.py`, default 1. `program.py` refuses a fix round past it. A rule in `program.md` may raise it per task. After a fix, verify the fix, not the PR:
+**Fix rounds.** A fix worker gets only the blocking findings. Each task has a fix budget, `max_fixes` in `program.py`, default 1. `program.py` refuses a fix round past it. A rule in `program.md` may raise it per task. When gates fails before audit or live has run, raise `max_fixes` by one, once per task, so the early failure leaves the review its fix round. After a fix, verify the fix, not the PR:
 
 - rerun gates at the new head;
 - run the **confirm** brief on `verify-audit`, which checks each fixed finding and nothing else;
-- rerun live only when a fix touches behavior the done predicate covers, and only for the fixed scenarios.
+- rerun live only when a fix touches behavior the done predicate covers, and only for the fixed scenarios;
+- run in full any required lane that has not run on this task yet. It replaces confirm when no audit has run.
 
 A fix round never starts a fresh review of the delta. When confirm fails and the budget is spent, park the task and raise it with the findings at the next user message.
 
@@ -57,7 +60,7 @@ A fix round never starts a fresh review of the delta. When confirm fails and the
 
 **Regression risk.** A rebase or restack can break the task even when its own diff is unchanged. Treat it as a regression risk when the rebase resolved a conflict, or when what landed on the trunk changed code the task calls, code that calls it, or state it shares. Then rerun the lanes that prove the done predicate on the new head, even with an unchanged `git patch-id`. That is live for a `behavioral` or `security` task, and gates otherwise. Drive only the done-predicate scenarios the risk reaches.
 
-**What blocks.** Only what a lane can show: a failing run at the head, a requirement the diff misses or implements wrongly (spec `missing` or `wrong`), a breach of a documented repository standard (standards `hard`), a bug a user would hit, a security hole with a concrete path, a formal check failing on the current code, or a doc the PR made wrong. Spec `extra` and standards `judgement` findings are follow-ups. A problem the base already has blocks only when the PR copies it or newly reaches it. Everything else is a follow-up for `findings.md`.
+**What blocks.** Only what a lane can show: a failing run at the head, a requirement the diff misses or implements wrongly (spec `missing` or `wrong`), a breach of a documented repository standard (standards `hard`), a bug a user would hit, a security hole with a concrete path, a formal check failing on the current code, a done predicate whose only proof also passes on the base, or a doc the PR made wrong. Spec `extra` and standards `judgement` findings are follow-ups. A problem the base already has blocks only when the PR copies it or newly reaches it. Everything else is a follow-up for `findings.md`.
 
 ## Lane briefs
 
@@ -86,14 +89,15 @@ Then the lane's steps.
 ```text
 1. Run the repository's checks for the touched paths: tests, lint, type check, build.
 2. For each formal check in this list whose covered files the diff touches, run its command as its skill says: <formal checks from program.md, or none>.
-3. Report each command, its exit code, and the failing output verbatim. Do not interpret a formal-check failure. Report its counterexample as the tool printed it.
+3. When the diff adds or changes a test to prove new or fixed behavior, run that test against the base code in your scratch worktree. It must fail there, for the reason the task names. A test that passes on the base proves nothing about this change, so report it. Skip this for a refactor with no behavior change.
+4. Report each command, its exit code, and the failing output verbatim. Do not interpret a formal-check failure. Report its counterexample as the tool printed it.
 ```
 
 **live**
 
 ```text
 1. Use the app verify skill <name, or none> to launch, run its doctor, and drive the app. Without one, use the host's browser, PTY, or simulator tools.
-2. Prove the done predicate on the running app. Drive every entry point the feature map lists for the features this diff touches, not only the most convenient one. In a fix round, drive only the fixed scenarios.
+2. Prove the done predicate on the running app. Drive every entry point the feature map lists for the features this diff touches, not only the most convenient one. Then drive one neighboring scenario that the task must not change, and confirm it still works. In a fix round, drive only the fixed scenarios.
 3. Save one screenshot or transcript per scenario, showing the action's resulting state, to <program dir>/screenshots/<task id>/verify/ and compare them with the worker's screenshots in <program dir>/screenshots/<task id>/.
 4. Check that the feature map files for the touched features still describe the app. A stale map entry is a finding.
 5. Run the verify skill's cleanup. Confirm the evidence still exists afterwards.

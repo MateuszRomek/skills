@@ -70,12 +70,12 @@ Each wake (a worker report, a lane verdict, a user message) runs the same reconc
 
 **On a worker report.** Read the diff and the check output yourself. The summary is a claim, the diff is the evidence.
 
-- `PASS` with a clean worktree whose `git rev-parse HEAD` equals the reported head and passing local checks: set `head`, move to `verifying`, and start the lanes the task's level requires at that head SHA, with the briefs in [`references/verification.md`](references/verification.md).
+- `PASS` with a clean worktree whose `git rev-parse HEAD` equals the reported head and passing local checks: set `head`, move to `verifying`, and start the gates lane at that head SHA, then the other lanes the task's level requires in the order and with the briefs in [`references/verification.md`](references/verification.md).
 - `ISSUES` or `BLOCKED`: retry by cause with a fresh worker carrying the consolidated scope (original brief, the report, the branch). Use a smaller scope after a context limit, the same brief after a dropped run, and the `hardest-tasks` role after a capability failure. After two failed attempts, move the task to `parked` and raise it at the next user message.
 
-**On lane verdicts.** Wait for every lane of the task. A verdict covers one head SHA.
+**On lane verdicts.** Wait for every lane you started. A gates `PASS` starts the task's other lanes. A verdict covers one head SHA.
 
-- Every lane `PASS` at the same head: record each verdict in `verdict`, then move to `merging`.
+- Every lane the level requires `PASS` at the same head: record each verdict in `verdict`, then move to `merging`.
 - Any `ISSUES`: triage per `references/verification.md` first. Non-blocking findings go to `findings.md`. With blocking findings left, move to `building` and start a fresh worker with the fix-round brief from `references/worker-brief.md`, then verify the fix with the fix-round lanes. When `program.py` refuses the move because the fix budget is spent, park the task instead.
 - `STALE`: the head moved. Reconcile the task with its live branch, then rerun the lanes at the new head.
 
