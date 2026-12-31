@@ -11,7 +11,7 @@ Above all, this skill should push the reviewer to be **ambitious** about code st
 
 ## Scope
 
-Review the diff the caller names. Without one, review the current branch against its merge-base with the default branch. A program close from the **orchestrate** skill names the range from the program's starting main to the current main.
+Review the diff the caller names. Without one, review the current branch against its merge-base with the default branch. A program close from the **orchestrate** skill names the range from the program's starting main to its trunk.
 
 This skill reports. Change code only when the user asks for the restructuring in the current request, and then through the **agent-mode** skill. Each finding names its file and lines, the remedy, and whether it meets the **Approval Bar** below.
 

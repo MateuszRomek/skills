@@ -60,7 +60,7 @@ A fix round never starts a fresh review of the delta. When confirm fails and the
 
 **Regression risk.** A rebase or restack can break the task even when its own diff is unchanged. Treat it as a regression risk when the rebase resolved a conflict, or when what landed on the trunk changed code the task calls, code that calls it, or state it shares. Then rerun the lanes that prove the done predicate on the new head, even with an unchanged `git patch-id`. That is live for a `behavioral` or `security` task, and gates otherwise. Drive only the done-predicate scenarios the risk reaches.
 
-**What blocks.** Only what a lane can show: a failing run at the head, a requirement the diff misses or implements wrongly (spec `missing` or `wrong`), a breach of a documented repository standard (standards `hard`), a bug a user would hit, a security hole with a concrete path, a formal check failing on the current code, a done predicate whose only proof also passes on the base, or a doc the PR made wrong. Spec `extra` and standards `judgement` findings are follow-ups. A problem the base already has blocks only when the PR copies it or newly reaches it. Everything else is a follow-up for `findings.md`.
+**What blocks.** Only what a lane can show: a failing run at the head, a requirement the diff misses or implements wrongly (spec `missing` or `wrong`), a breach of a documented repository standard (standards `hard`), a bug a user would hit, an undocumented break in the developer setup, a feature that leaks past its gate, a security hole with a concrete path, a formal check failing on the current code, a done predicate whose only proof also passes on the base, or a doc the PR made wrong. Spec `extra` and standards `judgement` findings are follow-ups. A problem the base already has blocks only when the PR copies it or newly reaches it. Everything else is a follow-up for `findings.md`.
 
 ## Lane briefs
 
@@ -107,7 +107,10 @@ Then the lane's steps.
 
 ```text
 1. Run the spec-standards-review skill with the base SHA as the fixed point and the source above as the spec. Keep each finding's axis and kind.
-2. Audit for correctness: error paths, edge cases, concurrency, data shape changes and their callers.
+2. Audit for correctness: error paths, edge cases, concurrency, data shape changes and their callers. Check two breakages that tests rarely catch:
+   - Developer setup: a new or renamed environment variable, a changed port or secret source, or a script people must now run by hand.
+   - Feature gate leak: a path that reaches a feature without the flag, role, or internal-only check that should hide it.
+   When the source asks for the breakage and the diff documents it, it is not a finding.
 3. For a security task only, audit for security: input validation at boundaries, authorization on every new path, secrets, injection, personal data exposure, unsafe defaults.
 4. For each formal-check failure reported by the gates lane: <failures, or none>. Replay the counterexample against the real code, using the statechart skill for TLA+ results. Report it as a code bug when every step can happen in the code, or as model drift when one cannot.
 5. Run each audit-lane tool from program.md: <code-review, security-review, or none>. Report its findings through the same blocking rule.

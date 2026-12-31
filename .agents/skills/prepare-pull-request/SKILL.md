@@ -71,6 +71,7 @@ Closes #<issue-number>
 - Put a video on its own line under the first paragraph, because GitHub shows a player only there.
 - Pick the Scope sketch per [`references/scope-sketches.md`](references/scope-sketches.md). A small change whose captures explain it needs no Scope.
 - Say in Risk when a revert does not undo the change: a data migration, a deletion, a published API or schema.
+- Say in Risk what a developer must do after pulling the change, such as set a new environment variable or run a script.
 - List only checks that ran. Link logs, measurements, and decision records instead of pasting them.
 - `Closes #<n>` closes an issue in the same repository on merge. For a ticket elsewhere, link it instead. With no ticket, leave the line out.
 
